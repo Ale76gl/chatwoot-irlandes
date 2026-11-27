@@ -2,7 +2,10 @@ require 'rails_helper'
 
 RSpec.describe AutomationRules::ConditionsFilterService do
   let(:account) { create(:account) }
-  let(:channel) { create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false) }
+  let(:channel) do
+    create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false,
+            phone_number: "+5411888#{account.id.to_s.rjust(6, '0')}")
+  end
   let(:inbox) { channel.inbox }
   let(:conversation) { create(:conversation, account: account, inbox: inbox) }
   let(:agent) { create(:user, account: account) }
