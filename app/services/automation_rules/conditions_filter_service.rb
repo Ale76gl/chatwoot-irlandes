@@ -112,6 +112,10 @@ class AutomationRules::ConditionsFilterService < FilterService
     attribute_key = query_hash['attribute_key']
     query_operator = query_hash['query_operator']
 
+    if attribute_key == 'message_origin'
+      return " (#{Messages::Origin::EXPRESSION}) #{filter_operation(query_hash, current_index)} #{query_operator} "
+    end
+
     attribute_key = 'processed_message_content' if attribute_key == 'content'
     attribute_key = 'private' if attribute_key == 'private_note'
 

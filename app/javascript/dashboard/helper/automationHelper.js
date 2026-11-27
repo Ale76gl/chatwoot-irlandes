@@ -182,6 +182,7 @@ export const getConditionOptions = ({
   type,
   priorityOptions,
   messageTypeOptions,
+  messageOriginOptions,
 }) => {
   if (isCustomAttributeCheckbox(customAttributes, type)) {
     return booleanFilterOptions;
@@ -202,6 +203,7 @@ export const getConditionOptions = ({
     conversation_language: languages,
     country_code: countries,
     message_type: messageTypeOptions,
+    message_origin: messageOriginOptions,
     private_note: booleanFilterOptions,
     priority: priorityOptions,
     labels: generateLabelOptions(labels),

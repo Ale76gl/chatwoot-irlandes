@@ -15,6 +15,12 @@ export const AUTOMATIONS = {
         filterOperators: OPERATOR_TYPES_1,
       },
       {
+        key: 'message_origin',
+        name: 'MESSAGE_ORIGIN',
+        inputType: 'search_select',
+        filterOperators: OPERATOR_TYPES_1,
+      },
+      {
         key: 'private_note',
         name: 'PRIVATE_NOTE',
         inputType: 'search_select',

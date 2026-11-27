@@ -5,8 +5,9 @@ class Messages::MessageBuilder
 
   attr_reader :message
 
-  def initialize(user, conversation, params)
+  def initialize(user, conversation, params, api: nil)
     @params = params
+    @api = api
     @private = params[:private] || false
     @conversation = conversation
     @user = user
@@ -46,6 +47,12 @@ class Messages::MessageBuilder
     return content_attributes if content_attributes.is_a?(Hash)
 
     {}
+  end
+
+  def attributed_content
+    attributes = content_attributes.stringify_keys.except('external_echo', 'irlandes_message_origin')
+    attributes['irlandes_message_origin'] = Messages::Origin.from_request(api: @api, attributes: attributes) unless @api.nil?
+    attributes
   end
 
   def process_attachments
@@ -148,7 +155,7 @@ class Messages::MessageBuilder
       private: @private,
       sender: sender,
       content_type: @params[:content_type],
-      content_attributes: content_attributes.presence,
+      content_attributes: attributed_content.presence,
       items: @items,
       in_reply_to: @in_reply_to,
       echo_id: @params[:echo_id],
