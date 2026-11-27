@@ -22,6 +22,35 @@ def remove_previous_origin(path, contents):
         return re.sub(r'^      "MESSAGE_ORIGIN": "[^"]+",\n', '', contents, flags=re.M)
     return contents
 
+def replace_required(contents, old, new):
+    if contents.count(old) != 1:
+        raise RuntimeError(f'Unexpected deployed source around {old}')
+    return contents.replace(old, new)
+
+def overlapping_fields(name, deployed, patched):
+    if name.endswith('message_builder.rb'):
+        for old, new in [
+            ('def initialize(user, conversation, params)', 'def initialize(user, conversation, params, api: nil)'),
+            ('    @params = params', '    @params = params\n    @api = api'),
+            ('      content_attributes: content_attributes.presence,', '      content_attributes: attributed_content.presence,'),
+        ]:
+            deployed = replace_required(deployed, old, new)
+        start = patched.index('  def attributed_content')
+        end = patched.index('  def process_attachments', start)
+        return replace_required(deployed, '  def process_attachments', patched[start:end] + '  def process_attachments')
+    if name.endswith('conditions_filter_service.rb'):
+        deployed = remove_previous_origin(name, deployed)
+        start = patched.index("    if attribute_key == 'message_origin'")
+        marker = "    attribute_key = 'processed_message_content'"
+        end = patched.index(marker, start)
+        deployed = replace_required(deployed, marker, patched[start:end] + marker)
+        old = 'return " #{tag_filter_query(query_hash, current_index)} " if attribute_key == \'labels\''
+        deployed = replace_required(deployed, old, "return label_query_string(query_hash, current_index) if attribute_key == 'labels'")
+        start = patched.index('  def label_query_string')
+        end = patched.index('  def filter_config', start)
+        return replace_required(deployed, '  def filter_config', patched[start:end] + '  def filter_config')
+    return None
+
 for name in changes:
     current = root / name
     original = subprocess.run(['git', '-C', str(root), 'show', f'{base}:{name}'], capture_output=True, text=True)
@@ -31,6 +60,14 @@ for name in changes:
         if destination.exists():
             raise RuntimeError(f'New file already exists in deployed source: {name}')
         destination.write_bytes(current.read_bytes())
+        continue
+    if name.endswith('automation_rule.rb') and 'message_origin' in destination.read_text():
+        continue
+    if name.endswith('filter_keys.yml') and 'message_origin:' in destination.read_text():
+        continue
+    combined = overlapping_fields(name, destination.read_text(), current.read_text())
+    if combined is not None:
+        destination.write_text(combined)
         continue
     with tempfile.TemporaryDirectory() as directory:
         directory = pathlib.Path(directory)

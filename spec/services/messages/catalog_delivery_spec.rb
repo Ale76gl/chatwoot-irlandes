@@ -1,11 +1,19 @@
 require 'rails_helper'
 
 RSpec.describe Messages::CatalogDelivery do
-  let(:account) { create(:account, id: 1) }
-  let(:channel) { create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false) }
-  let(:inbox) { create(:inbox, id: 21, account: account, channel: channel, name: 'WhatsApp test') }
+  let(:account) { create(:account) }
+  let(:channel) do
+    create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false,
+            phone_number: "+5411777#{account.id.to_s.rjust(6, '0')}")
+  end
+  let(:inbox) { channel.inbox }
   let(:conversation) { create(:conversation, account: account, inbox: inbox, custom_attributes: { 'etapa_comercial' => 'Catálogo' }).reload }
   let(:agent) { create(:user, account: account) }
+
+  before do
+    stub_const('Messages::CatalogDelivery::ACCOUNT_ID', account.id)
+    stub_const('Messages::CatalogDelivery::INBOX_IDS', [inbox.id])
+  end
 
   def deliver(marker: nil, api: true, resend: false, cycle: nil, occurrence: nil)
     params = ActionController::Parameters.new(
@@ -57,9 +65,12 @@ RSpec.describe Messages::CatalogDelivery, 'concurrent requests' do
   self.use_transactional_tests = false
 
   it 'shares one claim across a manual send and three automatic jobs' do
-    account = create(:account, id: 1)
-    channel = create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false)
-    inbox = create(:inbox, id: 21, account: account, channel: channel, name: 'Concurrent test')
+    account = create(:account)
+    channel = create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false,
+                     phone_number: "+5411999#{account.id.to_s.rjust(6, '0')}")
+    inbox = channel.inbox
+    stub_const('Messages::CatalogDelivery::ACCOUNT_ID', account.id)
+    stub_const('Messages::CatalogDelivery::INBOX_IDS', [inbox.id])
     conversation_id = create(:conversation, account: account, inbox: inbox).id
     agent_id = create(:user, account: account).id
     barrier = Queue.new

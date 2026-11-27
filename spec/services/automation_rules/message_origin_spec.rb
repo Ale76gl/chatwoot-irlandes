@@ -20,6 +20,24 @@ RSpec.describe AutomationRules::ConditionsFilterService do
     expect(matches_origin?(echo, 'whatsapp_external')).to be(true)
   end
 
+  %w[cliente v1 v2 v3 v4].each do |label|
+    it "preserves the #{label} exclusion on the conversation and its contact" do
+      echo = conversation.messages.create!(account: account, inbox: inbox, message_type: :outgoing, status: :delivered,
+                                           source_id: 'wamid.synthetic', content: 'Texto sintético', content_attributes: { external_echo: true })
+      rule = build(:automation_rule, account: account, event_name: 'message_created', conditions: [
+                     { 'attribute_key' => 'message_origin', 'values' => ['whatsapp_external'],
+                       'filter_operator' => 'equal_to', 'query_operator' => 'and' },
+                     { 'attribute_key' => 'labels', 'values' => [label], 'filter_operator' => 'not_equal_to' }
+                   ])
+      expect(described_class.new(rule, conversation, message: echo).perform).to be(true)
+      conversation.contact.add_labels([label])
+      expect(described_class.new(rule, conversation, message: echo).perform).to be(false)
+      conversation.contact.update_labels([])
+      conversation.add_labels([label])
+      expect(described_class.new(rule, conversation, message: echo).perform).to be(false)
+    end
+  end
+
   {
     [false, 'irlandes_n8n'] => 'chatwoot',
     [true, 'irlandes_n8n'] => 'n8n',

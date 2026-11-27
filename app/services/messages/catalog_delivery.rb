@@ -1,6 +1,8 @@
 class Messages::CatalogDelivery
   include DataHelper
 
+  ACCOUNT_ID = 1
+  INBOX_IDS = [20, 21].freeze
   TEMPLATE = 'catalogo_mayorista_link_boton'.freeze
   CYCLE_ATTRIBUTE = 'irlandes_catalog_cycle'.freeze
   CONTENT_ATTRIBUTES = "(messages.content_attributes #>> '{}')::jsonb".freeze
@@ -58,7 +60,7 @@ class Messages::CatalogDelivery
   private
 
   def catalog?
-    @conversation.account_id == 1 && [20, 21].include?(@conversation.inbox_id) &&
+    @conversation.account_id == ACCOUNT_ID && INBOX_IDS.include?(@conversation.inbox_id) &&
       @conversation.inbox.channel_type == 'Channel::Whatsapp' && @params[:template_params]&.[](:name) == TEMPLATE &&
       !ActiveModel::Type::Boolean.new.cast(@params[:private]) && [nil, 'outgoing'].include?(@params[:message_type])
   end
