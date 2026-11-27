@@ -19,18 +19,24 @@ class Messages::CatalogDelivery
   end
 
   def perform
-    return yield unless catalog?
+    catalog = catalog?
+    incoming_cycle = @params[:irlandes_catalog_cycle]
+    guarded = @api && in_scope? && incoming_cycle.present?
+    return yield unless catalog || guarded
 
     @resend = @params[:template_params].delete(:irlandes_catalog_resend) if @params[:template_params].respond_to?(:delete)
     @conversation.with_lock do
       @cycle = @conversation.custom_attributes.fetch(CYCLE_ATTRIBUTE, 0).to_i
+      raise StaleCycle if guarded && incoming_cycle.to_s != @cycle.to_s
+
+      next yield unless catalog
+
       attributes = @params[:content_attributes]
       attributes = attributes.is_a?(String) ? safe_parse_json(attributes) : convert_to_hash(attributes)
       attributes = attributes.to_h.stringify_keys
       occurrence = @api && attributes['irlandes_followup_key'].presence
       marker = @api && attributes['irlandes_delivery_id'].presence
-      incoming_cycle = @params[:irlandes_catalog_cycle]
-      raise StaleCycle if @api && (marker || incoming_cycle.present?) && (incoming_cycle || 0).to_s != @cycle.to_s
+      raise StaleCycle if marker && !guarded && @cycle.positive?
       deliveries = catalog_messages
       existing = deliveries.find_by("#{CONTENT_ATTRIBUTES} ->> 'irlandes_delivery_id' = ?", marker) if marker
       if occurrence
@@ -59,9 +65,13 @@ class Messages::CatalogDelivery
 
   private
 
-  def catalog?
+  def in_scope?
     @conversation.account_id == ACCOUNT_ID && INBOX_IDS.include?(@conversation.inbox_id) &&
-      @conversation.inbox.channel_type == 'Channel::Whatsapp' && @params[:template_params]&.[](:name) == TEMPLATE &&
+      @conversation.inbox.channel_type == 'Channel::Whatsapp'
+  end
+
+  def catalog?
+    in_scope? && @params[:template_params]&.[](:name) == TEMPLATE &&
       !ActiveModel::Type::Boolean.new.cast(@params[:private]) && [nil, 'outgoing'].include?(@params[:message_type])
   end
 
