@@ -3,14 +3,32 @@ import {
   OPERATOR_TYPES_2,
   OPERATOR_TYPES_3,
   OPERATOR_TYPES_6,
+  CAPTAIN_OPERATOR_TYPES,
 } from './operators';
+
+// Free-text condition judged by Captain when the rule runs; offered on every event.
+export const CAPTAIN_CONDITION = {
+  key: 'captain_condition',
+  name: 'CAPTAIN',
+  inputType: 'long_text',
+  placeholder: 'CAPTAIN',
+  maxLength: 500,
+  filterOperators: CAPTAIN_OPERATOR_TYPES,
+};
 
 export const AUTOMATIONS = {
   message_created: {
     conditions: [
+      CAPTAIN_CONDITION,
       {
         key: 'message_type',
         name: 'MESSAGE_TYPE',
+        inputType: 'search_select',
+        filterOperators: OPERATOR_TYPES_1,
+      },
+      {
+        key: 'message_origin',
+        name: 'MESSAGE_ORIGIN',
         inputType: 'search_select',
         filterOperators: OPERATOR_TYPES_1,
       },
@@ -156,6 +174,7 @@ export const AUTOMATIONS = {
   },
   conversation_created: {
     conditions: [
+      CAPTAIN_CONDITION,
       {
         key: 'status',
         name: 'STATUS',
@@ -290,6 +309,7 @@ export const AUTOMATIONS = {
   },
   conversation_updated: {
     conditions: [
+      CAPTAIN_CONDITION,
       {
         key: 'status',
         name: 'STATUS',
@@ -436,6 +456,7 @@ export const AUTOMATIONS = {
   },
   conversation_opened: {
     conditions: [
+      CAPTAIN_CONDITION,
       {
         key: 'browser_language',
         name: 'BROWSER_LANGUAGE',
@@ -572,6 +593,7 @@ export const AUTOMATIONS = {
   },
   conversation_resolved: {
     conditions: [
+      CAPTAIN_CONDITION,
       {
         key: 'browser_language',
         name: 'BROWSER_LANGUAGE',
@@ -686,7 +708,18 @@ export const AUTOMATIONS = {
   },
 };
 
+// A monitor match is a conversation event. Additional conditions filter the
+// conversation at delivery time; the monitor itself supplies the trigger.
+AUTOMATIONS.monitor_matched = {
+  conditions: structuredClone(AUTOMATIONS.conversation_updated.conditions),
+  actions: structuredClone(AUTOMATIONS.conversation_updated.actions),
+};
+
 export const AUTOMATION_RULE_EVENTS = [
+  {
+    key: 'monitor_matched',
+    value: 'MONITOR_MATCHED',
+  },
   {
     key: 'conversation_created',
     value: 'CONVERSATION_CREATED',
@@ -710,6 +743,9 @@ export const AUTOMATION_RULE_EVENTS = [
 ];
 
 export const AUTOMATION_ACTION_TYPES = [
+  { key: 'update_custom_field', label: 'UPDATE_CUSTOM_FIELD', inputType: 'custom_field' },
+  { key: 'save_first_incoming_message', label: 'SAVE_FIRST_INCOMING_MESSAGE', inputType: 'first_message_mode' },
+  { key: 'move_pipeline_stage', label: 'MOVE_PIPELINE_STAGE', inputType: 'pipeline_stage' },
   {
     key: 'assign_agent',
     label: 'ASSIGN_AGENT',
@@ -785,6 +821,7 @@ export const AUTOMATION_ACTION_TYPES = [
     label: 'SEND_ATTACHMENT',
     inputType: 'attachment',
   },
+  { key: 'execute_macro', label: 'EXECUTE_MACRO', inputType: 'search_select' },
   {
     key: 'send_message',
     label: 'SEND_MESSAGE',

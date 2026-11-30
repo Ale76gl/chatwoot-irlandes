@@ -25,14 +25,17 @@ class Macro < ApplicationRecord
   belongs_to :updated_by,
              class_name: :User, optional: true
   has_many_attached :files
+  belongs_to :irlandes_macro_group, optional: true
+  validate :irlandes_macro_group_account_matches
 
   enum visibility: { personal: 0, global: 1 }
 
   validate :json_actions_format
+  validate :irlandes_interactive_actions_format
 
   ACTIONS_ATTRS = %w[send_message add_label assign_team assign_agent mute_conversation change_status remove_label remove_assigned_agent
                      remove_assigned_team resolve_conversation snooze_conversation change_priority send_email_transcript
-                     send_attachment add_private_note send_webhook_event].freeze
+                     send_attachment send_interactive_message add_private_note send_webhook_event].freeze
 
   def set_visibility(user, params)
     self.visibility = params[:visibility]
@@ -63,7 +66,31 @@ class Macro < ApplicationRecord
     end
   end
 
+  def irlandes_macro_group_account_matches
+    return if irlandes_macro_group_id.blank?
+    unless irlandes_macro_group&.account_id == account_id
+      errors.add(:irlandes_macro_group, 'debe pertenecer a esta cuenta')
+    end
+  end
+
   private
+
+  def irlandes_interactive_actions_format
+    actions.each do |action|
+      next unless action['action_name'] == 'send_interactive_message'
+
+      parameters = action['action_params']
+      unless parameters.is_a?(Array) && parameters.size == 1 && parameters.first.is_a?(String)
+        errors.add(:actions, 'Interactive macro payload must be a single JSON value')
+        next
+      end
+      begin
+        Macros::IrlandesInteractivePayload.new(parameters.first)
+      rescue ArgumentError
+        errors.add(:actions, 'Interactive WhatsApp message is invalid')
+      end
+    end
+  end
 
   def json_actions_format
     return if actions.blank?

@@ -27,6 +27,7 @@ export default function useAutomationValues() {
   const labels = useMapGetter('labels/getLabels');
   const teams = useMapGetter('teams/getTeams');
   const slaPolicies = useMapGetter('sla/getSLA');
+  const macros = useMapGetter('macros/getMacros');
 
   const booleanFilterOptions = computed(() => [
     { id: true, name: t('FILTER.ATTRIBUTE_LABELS.TRUE') },
@@ -68,6 +69,12 @@ export default function useAutomationValues() {
     }))
   );
 
+  const messageOriginOptions = computed(() =>
+    ['whatsapp_external', 'chatwoot', 'n8n', 'typebot', 'api', 'automation'].map(
+      id => ({ id, name: t(`AUTOMATION.MESSAGE_ORIGINS.${id.toUpperCase()}`) })
+    )
+  );
+
   const priorityOptions = computed(() =>
     PRIORITY_CONDITION_VALUES.map(item => ({
       id: item.id,
@@ -105,6 +112,7 @@ export default function useAutomationValues() {
       statusFilterOptions: statusFilterOptions.value,
       priorityOptions: priorityOptions.value,
       messageTypeOptions: messageTypeOptions.value,
+      messageOriginOptions: messageOriginOptions.value,
       teams: teams.value,
       languages,
       countries,
@@ -118,6 +126,10 @@ export default function useAutomationValues() {
    * @returns {Array} An array of action dropdown values.
    */
   const getActionDropdownValues = type => {
+    if (type === 'execute_macro') {
+      return (macros.value || []).filter(macro => macro.visibility === 'global')
+        .map(macro => ({ id: macro.id, name: macro.name }));
+    }
     let agentsList = agents.value;
     if (type === 'assign_agent') {
       agentsList = [

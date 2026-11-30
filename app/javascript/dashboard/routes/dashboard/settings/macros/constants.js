@@ -54,6 +54,7 @@ export const MACRO_ACTION_TYPES = [
     label: 'SEND_ATTACHMENT',
     inputType: 'attachment',
   },
+  { key: 'send_interactive_message', label: 'SEND_INTERACTIVE_MESSAGE', inputType: 'irlandes_interactive' },
   {
     key: 'send_message',
     label: 'SEND_MESSAGE',

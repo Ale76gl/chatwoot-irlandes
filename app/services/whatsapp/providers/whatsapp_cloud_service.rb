@@ -2,13 +2,115 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
   def send_message(phone_number, message)
     @message = message
 
-    if message.attachments.present?
+    if irlandes_macro_media_buttons_message?(message)
+      send_irlandes_macro_media_buttons_message(phone_number, message)
+    elsif irlandes_media_buttons_message?(message)
+      send_irlandes_media_buttons_message(phone_number, message)
+    elsif message.attachments.present?
       send_attachment_message(phone_number, message)
     elsif message.content_type == 'input_select'
       send_interactive_text_message(phone_number, message)
     else
       send_text_message(phone_number, message)
     end
+  end
+
+  # Macro media/reply buttons must be one interactive Cloud API payload.
+  # Legacy Typebot and message flows remain unchanged behind their own gate.
+  def irlandes_macro_media_buttons_message?(message)
+    attrs = message.content_attributes || {}
+    attrs['irlandes_macro_interactive'] == true && attrs['automation_source'] == 'irlandes_macro' &&
+      ENV.fetch('IRLANDES_INTERACTIVE_MACROS_ENABLED', 'false') == 'true' &&
+      message.content_type == 'input_select' && message.attachments.length == 1 &&
+      (message.attachments.first.image? || message.attachments.first.video?)
+  end
+
+  def send_irlandes_macro_media_buttons_message(phone_number, message)
+    items = Array(message.content_attributes['items'])
+    raise ArgumentError, 'Invalid macro interactive button count' unless items.length.between?(1, 3)
+    raise ArgumentError, 'Invalid macro interactive buttons' unless items.all? do |item|
+      item.is_a?(Hash) && item['title'].to_s.length.between?(1, 20) &&
+        item['value'].to_s.length.between?(1, 256)
+    end
+
+    body = message.outgoing_content.to_s
+    raise ArgumentError, 'Invalid macro interactive body' unless body.length.between?(1, 1024)
+
+    attachment = message.attachments.first
+    type = attachment.image? ? 'image' : 'video'
+    media = Whatsapp::MediaUploadService.new(whatsapp_channel, attachment).perform || { 'link' => attachment.download_url }
+    interactive = {
+      type: 'button', header: { type: type, type.to_sym => media }, body: { text: body },
+      action: { buttons: items.map { |item|
+        { type: 'reply', reply: { id: item['value'], title: item['title'] } }
+      } }
+    }
+    response = HTTParty.post("#{phone_id_path('v24.0')}/messages", headers: api_headers,
+                             body: { messaging_product: 'whatsapp', **recipient_params(phone_number),
+                                     type: 'interactive', interactive: interactive }.to_json)
+    process_response(response, message)
+  end
+
+  # Irlandes: preserve Typebot video + text + reply buttons as ONE WhatsApp interactive message.
+  # The production workflow can send this format only for n8n-owned Julian conversations.
+  def irlandes_media_buttons_message?(message)
+    attrs = message.content_attributes || {}
+    allowed_pilot = message.conversation_id == 964 && attrs['automation_source'] == 'irlandes_n8n_modular_964'
+    conversation_attrs = message.conversation.custom_attributes || {}
+    allowed_julian = message.account_id == 1 && message.inbox_id == 21 &&
+      conversation_attrs['pipeline_comercial'] == 'WhatsApp Julián' && conversation_attrs['irlandes_engine'] == 'n8n' &&
+      attrs['automation_source'] == 'irlandes_n8n_modular_prod'
+    (allowed_pilot || allowed_julian) &&
+      attrs['irlandes_media_buttons'] == true && message.content_type == 'input_select' &&
+      message.attachments.first&.video?
+  end
+
+  def send_irlandes_media_buttons_message(phone_number, message)
+    items = Array(message.content_attributes['items']).first(3)
+    raise ArgumentError, 'Invalid Typebot buttons' if items.empty? || items.any? do |item|
+      title = item['title'].to_s
+      value = item['value'].to_s
+      title.empty? || title.length > 20 || value.empty? || value.length > 256
+    end
+
+    body_text = message.outgoing_content.to_s
+    raise ArgumentError, 'Invalid Typebot body' if body_text.empty? || body_text.length > 1024
+
+    attachment = message.attachments.first
+    media = Whatsapp::MediaUploadService.new(whatsapp_channel, attachment).perform || { 'link' => attachment.download_url }
+    interactive = {
+      type: 'button',
+      header: { type: 'video', video: media },
+      body: { text: body_text },
+      action: { buttons: items.map { |item|
+        { type: 'reply', reply: { id: item['value'].to_s, title: item['title'].to_s } }
+      } }
+    }
+    response = HTTParty.post(
+      "#{phone_id_path('v24.0')}/messages",
+      headers: api_headers,
+      body: { messaging_product: 'whatsapp', **recipient_params(phone_number),
+              type: 'interactive', interactive: interactive }.to_json
+    )
+    process_response(response, message)
+  end
+
+  def send_typing_indicator(message_id)
+    return false if message_id.blank?
+
+    response = HTTParty.post(
+      "#{phone_id_path}/messages",
+      headers: api_headers,
+      body: {
+        messaging_product: 'whatsapp',
+        status: 'read',
+        message_id: message_id,
+        typing_indicator: { type: 'text' }
+      }.to_json
+    )
+
+    Rails.logger.warn("[WHATSAPP] typing indicator failed: #{response.code} #{response.body}") unless response.success?
+    response.success?
   end
 
   def send_template(phone_number, template_info, message)
@@ -186,7 +288,8 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
   end
 
   def build_attachment_content(type, attachment, message)
-    type_content = { 'link' => attachment.download_url }
+    # Referencing uploaded media by id avoids Meta's fwdproxy download, which is rate limited per ASN (error 131053).
+    type_content = Whatsapp::MediaUploadService.new(whatsapp_channel, attachment).perform || { 'link' => attachment.download_url }
     type_content['caption'] = message.outgoing_content unless %w[audio sticker].include?(type)
     type_content['filename'] = attachment.file.filename if type == 'document'
     type_content['voice'] = true if voice_message?(type, attachment)
@@ -239,6 +342,11 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
     }
   end
 
+  def normalized_cta_url(cta)
+    url = (cta['url'] || cta[:url]).to_s
+    url
+  end
+
   def send_interactive_text_message(phone_number, message)
     cta = message.content_attributes['cta_url'] || message.content_attributes[:cta_url]
     payload = if cta.present?
@@ -249,7 +357,7 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
                     name: 'cta_url',
                     parameters: {
                       display_text: cta['display_text'] || cta[:display_text] || 'Ver catálogo',
-                      url: cta['url'] || cta[:url]
+                      url: normalized_cta_url(cta)
                     }
                   }
                 }
