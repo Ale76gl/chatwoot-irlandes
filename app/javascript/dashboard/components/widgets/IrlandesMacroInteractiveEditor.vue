@@ -18,7 +18,14 @@ const parsed = computed(() => {
 });
 const uploading = ref(false);
 const uploadError = ref('');
-const update = patch => emit('update:modelValue', [JSON.stringify({ ...parsed.value, ...patch })]);
+const update = patch => {
+  const next = { ...parsed.value, ...patch };
+  const serialized = next.mode === 'reply'
+    ? { mode: 'reply', text: next.text, buttons: next.buttons,
+        ...(next.media_blob_id ? { media_blob_id: next.media_blob_id } : {}) }
+    : { mode: 'url', text: next.text, url: next.url, url_label: next.url_label };
+  emit('update:modelValue', [JSON.stringify(serialized)]);
+};
 const setButton = (index, key, value) => {
   const buttons = parsed.value.buttons.map((button, i) =>
     i === index ? { ...button, [key]: value } : button
