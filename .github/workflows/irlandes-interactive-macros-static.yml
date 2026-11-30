@@ -1,0 +1,42 @@
+name: Irlandes interactive macros static safety
+on:
+  push:
+    paths:
+      - 'app/services/macros/irlandes_interactive_payload.rb'
+      - 'app/services/macros/execution_service.rb'
+      - 'app/services/automation_rules/irlandes_macro_execution.rb'
+      - 'app/services/whatsapp/providers/whatsapp_cloud_service.rb'
+      - 'app/javascript/dashboard/components/widgets/IrlandesMacroInteractiveEditor.vue'
+      - 'script/check_irlandes_macro_editor_payload.cjs'
+      - '.github/workflows/irlandes-interactive-macros-static.yml'
+  pull_request:
+    paths:
+      - 'app/services/macros/**'
+      - 'app/services/automation_rules/**'
+      - 'app/services/whatsapp/providers/whatsapp_cloud_service.rb'
+      - 'app/javascript/dashboard/components/widgets/IrlandesMacroInteractiveEditor.vue'
+      - 'script/check_irlandes_macro_editor_payload.cjs'
+      - '.github/workflows/irlandes-interactive-macros-static.yml'
+permissions:
+  contents: read
+jobs:
+  static-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: false
+      - name: Validate actual editor serialization
+        run: node script/check_irlandes_macro_editor_payload.cjs
+      - name: Check Ruby syntax without connecting to production
+        run: |
+          set -euo pipefail
+          ruby -c app/services/macros/irlandes_interactive_payload.rb
+          ruby -c app/services/macros/execution_service.rb
+          ruby -c app/services/automation_rules/irlandes_macro_execution.rb
+          ruby -c app/services/whatsapp/providers/whatsapp_cloud_service.rb

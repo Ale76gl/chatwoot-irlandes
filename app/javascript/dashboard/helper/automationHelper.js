@@ -9,6 +9,7 @@ import {
   OPERATOR_TYPES_3,
   OPERATOR_TYPES_4,
 } from 'dashboard/routes/dashboard/settings/automation/operators';
+import { CAPTAIN_CONDITION } from 'dashboard/routes/dashboard/settings/automation/constants';
 import actionQueryGenerator from './actionQueryGenerator';
 import filterQueryGenerator from './filterQueryGenerator';
 
@@ -96,6 +97,8 @@ const ACTION_ICONS = {
   send_email_to_team: 'i-lucide-send',
   send_email_transcript: 'i-lucide-mail',
   send_message: 'i-lucide-message-square',
+  send_interactive_message: 'i-lucide-list-checks',
+  execute_macro: 'i-lucide-play',
   add_private_note: 'i-lucide-sticky-note',
   send_attachment: 'i-lucide-paperclip',
   send_webhook_event: 'i-lucide-webhook',
@@ -182,6 +185,7 @@ export const getConditionOptions = ({
   type,
   priorityOptions,
   messageTypeOptions,
+  messageOriginOptions,
 }) => {
   if (isCustomAttributeCheckbox(customAttributes, type)) {
     return booleanFilterOptions;
@@ -202,6 +206,7 @@ export const getConditionOptions = ({
     conversation_language: languages,
     country_code: countries,
     message_type: messageTypeOptions,
+    message_origin: messageOriginOptions,
     private_note: booleanFilterOptions,
     priority: priorityOptions,
     labels: generateLabelOptions(labels),
@@ -221,6 +226,7 @@ export const getFileName = (action, files = []) => {
 };
 
 export const getDefaultConditions = eventName => {
+  if (eventName === 'monitor_matched') return [];
   if (eventName === 'message_created') {
     return structuredClone(DEFAULT_MESSAGE_CREATED_CONDITION);
   }
@@ -254,12 +260,34 @@ export const getStandardAttributeInputType = (automationTypes, event, key) => {
 
 export const generateAutomationPayload = payload => {
   const automation = JSON.parse(JSON.stringify(payload));
-  automation.conditions[automation.conditions.length - 1].query_operator = null;
-  automation.conditions = filterQueryGenerator(automation.conditions, {
-    useLocalTimezone: false,
-  }).payload;
+  if (automation.conditions.length) {
+    automation.conditions[automation.conditions.length - 1].query_operator =
+      null;
+    automation.conditions = filterQueryGenerator(automation.conditions, {
+      useLocalTimezone: false,
+    }).payload;
+  }
   automation.actions = actionQueryGenerator(automation.actions);
   return automation;
+};
+
+/**
+ * Summarise the Captain conditions of a rule payload for usage metrict.
+ * @param {Object} automation - The automation payload (API shape).
+ * @returns {Object|null} Tracking attributes, or null when the rule has no Captain condition.
+ */
+export const getCaptainConditionUsage = automation => {
+  const captainConditions = automation.conditions.filter(
+    condition => condition.attribute_key === CAPTAIN_CONDITION.key
+  );
+  if (!captainConditions.length) return null;
+
+  return {
+    eventName: automation.event_name,
+    captainConditions: captainConditions.length,
+    totalConditions: automation.conditions.length,
+    operators: captainConditions.map(condition => condition.filter_operator),
+  };
 };
 
 export const formatDelay = minutes => {

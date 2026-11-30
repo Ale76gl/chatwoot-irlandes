@@ -28,7 +28,7 @@ const mode = ref('CREATE');
 const macroActionTypes = computed(() => {
   return MACRO_ACTION_TYPES.map(type => ({
     ...type,
-    label: t(`MACROS.ACTIONS.${type.label}`),
+    label: type.key === 'send_interactive_message' ? 'WhatsApp: mensaje con botones' : t(`MACROS.ACTIONS.${type.label}`),
     icon: getActionIcon(type.key),
   }));
 });

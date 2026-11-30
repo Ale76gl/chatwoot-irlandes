@@ -1,5 +1,6 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { ref, watch, onMounted } from 'vue';
+import { useStore } from 'dashboard/composables/store';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAutomation } from 'dashboard/composables/useAutomation';
 import { useEditableAutomation } from 'dashboard/composables/useEditableAutomation';
@@ -14,6 +15,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['saveAutomation']);
+const store = useStore();
+onMounted(() => store.dispatch('macros/get'));
 
 const allCustomAttributes = useMapGetter('attributes/getAttributes');
 const formRef = ref(null);

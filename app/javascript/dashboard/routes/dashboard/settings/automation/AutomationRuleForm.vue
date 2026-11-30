@@ -282,7 +282,7 @@ const automationActionTypes = computed(() => {
 
   return actionTypes.map(action => ({
     ...action,
-    label: t(`AUTOMATION.ACTIONS.${action.label}`),
+    label: action.key === 'execute_macro' ? 'Ejecutar macro' : t(`AUTOMATION.ACTIONS.${action.label}`),
     icon: getActionIcon(action.key),
   }));
 });

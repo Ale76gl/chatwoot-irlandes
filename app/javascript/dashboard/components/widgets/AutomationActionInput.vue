@@ -6,6 +6,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import SingleSelect from 'dashboard/components-next/filter/inputs/SingleSelect.vue';
 import MultiSelect from 'dashboard/components-next/filter/inputs/MultiSelect.vue';
 import NextInput from 'dashboard/components-next/input/Input.vue';
+import IrlandesMacroInteractiveEditor from './IrlandesMacroInteractiveEditor.vue';
 
 const CONTACT_EMAIL_TOKEN = '{{contact.email}}';
 
@@ -18,6 +19,7 @@ export default {
     SingleSelect,
     MultiSelect,
     NextInput,
+    IrlandesMacroInteractiveEditor,
   },
   props: {
     modelValue: {
@@ -214,6 +216,10 @@ export default {
         v-model="action_params"
         :teams="dropdownValues"
         :dropdown-max-height="dropdownMaxHeight"
+      />
+      <IrlandesMacroInteractiveEditor
+        v-else-if="inputType === 'irlandes_interactive'"
+        v-model="action_params"
       />
       <WootMessageEditor
         v-else-if="inputType === 'textarea'"
