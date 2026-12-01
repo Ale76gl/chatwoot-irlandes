@@ -1,0 +1,65 @@
+name: Irlandes Chatwoot 4.19-to-4.20 migration rehearsal
+on:
+  push:
+    branches:
+      - upgrade/irlandes-v4.20.2-20261201
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migrate-previous-schema:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --mount type=tmpfs,destination=/var/lib/postgresql/data
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    env:
+      RAILS_ENV: test
+      POSTGRES_DATABASE: chatwoot_upgrade_test
+      POSTGRES_USERNAME: postgres
+      POSTGRES_HOST: localhost
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm i --frozen-lockfile
+      - name: Load upstream v4.19.1 database schema into disposable Postgres
+        run: |
+          cp db/schema.rb /tmp/irlandes-schema-4202.rb
+          git fetch --quiet --depth=1 https://github.com/chatwoot/chatwoot.git refs/tags/v4.19.1
+          git show FETCH_HEAD:db/schema.rb > db/schema.rb
+          bundle exec rails db:create
+          bundle exec rails db:schema:load
+          cp /tmp/irlandes-schema-4202.rb db/schema.rb
+      - name: Upgrade disposable schema using Chatwoot 4.20.2 migrations
+        run: |
+          bundle exec rails db:migrate
+          bundle exec rails db:abort_if_pending_migrations
+      - name: Assert latest conversations schema, indexes and Irlandes folders
+        run: |
+          bundle exec rails runner 'conn=ActiveRecord::Base.connection; abort "missing last_message_at" unless conn.column_exists?(:conversations, :last_message_at); abort "missing macro groups" unless conn.table_exists?(:irlandes_macro_groups); %w[index_conversations_on_account_oldest_message index_conversations_on_account_newest_message].each { |idx| abort "missing index #{idx}" unless conn.indexes(:conversations).any? { |i| i.name==idx } }; puts "CHATWOOT_4202_DISPOSABLE_SCHEMA_OK"'
