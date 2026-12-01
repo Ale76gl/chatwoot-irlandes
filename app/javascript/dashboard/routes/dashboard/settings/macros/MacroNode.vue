@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject } from 'vue';
+import { computed, inject, nextTick, ref } from 'vue';
 import { useMacros } from 'dashboard/composables/useMacros';
 import { useI18n } from 'vue-i18n';
 import ActionInput from 'dashboard/components/widgets/AutomationActionInput.vue';
@@ -44,6 +44,71 @@ const showActionInput = computed(() => {
   return !!type;
 });
 
+// Attachment ID remains at index 0; optional caption is index 1.
+const attachmentCaption = computed({
+  get: () =>
+    actionData.value.action_name === 'send_attachment'
+      ? (actionData.value.action_params?.[1] ?? '')
+      : '',
+  set: value => {
+    const current = Array.isArray(actionData.value.action_params)
+      ? [...actionData.value.action_params]
+      : [];
+    actionData.value = {
+      ...actionData.value,
+      action_params: [current[0], value],
+    };
+  },
+});
+
+// Format captions as literal WhatsApp markup, not HTML. Retain selection and cursor.
+const captionInput = ref(null);
+const wrapCaption = async (before, after = before) => {
+  const input = captionInput.value;
+  if (!input) return;
+  const original = attachmentCaption.value;
+  const start = input.selectionStart ?? original.length;
+  const end = input.selectionEnd ?? start;
+  const selected = original.slice(start, end);
+  const placeholder = selected || 'texto';
+  const result =
+    original.slice(0, start) +
+    before +
+    placeholder +
+    after +
+    original.slice(end);
+  if (result.length > 1024) return;
+  attachmentCaption.value = result;
+  await nextTick();
+  input.focus();
+  input.setSelectionRange(
+    start + before.length,
+    start + before.length + placeholder.length
+  );
+};
+const prefixCaptionLines = async prefix => {
+  const input = captionInput.value;
+  if (!input) return;
+  const original = attachmentCaption.value;
+  const start = input.selectionStart ?? original.length;
+  const end = input.selectionEnd ?? start;
+  const lineStart = original.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+  const lineEndIndex = original.indexOf('\n', end);
+  const lineEnd = lineEndIndex === -1 ? original.length : lineEndIndex;
+  const block = original.slice(lineStart, lineEnd);
+  const updated = (block || 'texto')
+    .split('\n')
+    .map(line => prefix + line)
+    .join('\n');
+  const result =
+    original.slice(0, lineStart) + updated + original.slice(lineEnd);
+  if (result.length > 1024) return;
+  attachmentCaption.value = result;
+  await nextTick();
+  input.focus();
+  input.setSelectionRange(lineStart, lineStart + updated.length);
+};
+
 const dropdownValues = () => {
   return getMacroDropdownValues(actionData.value.action_name);
 };
@@ -78,6 +143,91 @@ const dropdownValues = () => {
         :initial-file-name="fileName"
         @reset-action="$emit('resetAction')"
       />
+      <div
+        v-if="actionData.action_name === 'send_attachment'"
+        class="block mt-3 text-sm text-n-slate-11"
+      >
+        <span class="block mb-1 font-medium">Texto del adjunto (opcional)</span>
+        <div
+          class="flex flex-wrap items-center gap-1 mb-2"
+          role="toolbar"
+          aria-label="Formato del texto del adjunto"
+        >
+          <button
+            type="button"
+            title="Negrita (*texto*)"
+            aria-label="Negrita"
+            class="caption-format-btn font-bold"
+            @click="wrapCaption('*')"
+          >
+            B
+          </button>
+          <button
+            type="button"
+            title="Cursiva (_texto_)"
+            aria-label="Cursiva"
+            class="caption-format-btn italic"
+            @click="wrapCaption('_')"
+          >
+            I
+          </button>
+          <button
+            type="button"
+            title="Tachado (~texto~)"
+            aria-label="Tachado"
+            class="caption-format-btn line-through"
+            @click="wrapCaption('~')"
+          >
+            S
+          </button>
+          <button
+            type="button"
+            title="Monoespaciado"
+            aria-label="Monoespaciado"
+            class="caption-format-btn font-mono"
+            @click="wrapCaption('```')"
+          >
+            &lt;/&gt;
+          </button>
+          <span class="w-px h-5 bg-n-weak mx-1" aria-hidden="true" />
+          <button
+            type="button"
+            title="Lista con viñetas"
+            class="caption-format-btn"
+            @click="prefixCaptionLines('- ')"
+          >
+            • Lista
+          </button>
+          <button
+            type="button"
+            title="Lista numerada"
+            class="caption-format-btn"
+            @click="prefixCaptionLines('1. ')"
+          >
+            1. Lista
+          </button>
+          <button
+            type="button"
+            title="Cita"
+            class="caption-format-btn"
+            @click="prefixCaptionLines('> ')"
+          >
+            ❝ Cita
+          </button>
+        </div>
+        <textarea
+          ref="captionInput"
+          v-model="attachmentCaption"
+          maxlength="1024"
+          rows="3"
+          placeholder="Este texto acompaña la imagen, video o documento en el mismo mensaje."
+          class="w-full p-2 text-sm rounded-md bg-n-background border border-n-weak text-n-slate-12 resize-y"
+        />
+        <span class="block mt-1 text-xs text-n-slate-10">
+          Seleccioná el texto y aplicá formato. Se enviará con el estilo de
+          WhatsApp. Para audio, usá otra acción Enviar mensaje.
+        </span>
+      </div>
     </div>
     <NextButton
       v-if="!singleNode"
@@ -91,3 +241,9 @@ const dropdownValues = () => {
     />
   </div>
 </template>
+
+<style scoped>
+.caption-format-btn {
+  @apply px-2 py-1 rounded-md border border-n-weak text-xs text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-current;
+}
+</style>

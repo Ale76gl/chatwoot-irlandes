@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, computed } from 'vue';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useMacroExecution } from 'dashboard/composables/useMacroExecution';
@@ -29,6 +29,17 @@ const {
 } = useMacroExecution();
 
 const dragging = ref(false);
+const macroGroups = ref([]);
+const selectedGroupId = ref('all');
+const filteredMacros = computed(() =>
+  orderedMacros.value.filter(
+    macro =>
+      selectedGroupId.value === 'all' ||
+      (selectedGroupId.value === 'none'
+        ? !macro.irlandes_macro_group_id
+        : macro.irlandes_macro_group_id === Number(selectedGroupId.value))
+  )
+);
 const resolveAttributesModalRef = ref(null);
 
 const macros = useMapGetter('macros/getMacros');
@@ -50,6 +61,15 @@ const onExecuteMacro = macro => {
 
 onMounted(() => {
   store.dispatch('macros/get');
+  const accountId = window.location.pathname.split('/')[3];
+  window.axios
+    .get(`/api/v1/accounts/${accountId}/irlandes_macro_groups`)
+    .then(({ data }) => {
+      macroGroups.value = data.payload || [];
+    })
+    .catch(() => {
+      macroGroups.value = [];
+    });
 });
 </script>
 
@@ -76,8 +96,28 @@ onMounted(() => {
       <span class="text-sm">{{ $t('MACROS.LOADING') }}</span>
       <Spinner class="size-5" />
     </div>
+    <div v-if="macros.length" class="flex items-center gap-2 px-3 py-2">
+      <label for="irlandes-macro-pane-group"
+class="text-sm text-n-slate-11"
+        >Grupo</label>
+      <select
+        id="irlandes-macro-pane-group"
+        v-model="selectedGroupId"
+        class="min-w-0 flex-1 rounded-md bg-n-solid-1 border border-n-weak p-2 text-sm text-n-slate-12"
+      >
+        <option value="all">Todas las macros</option>
+        <option value="none">Sin grupo</option>
+        <option
+          v-for="group in macroGroups"
+          :key="group.id"
+          :value="String(group.id)"
+        >
+          {{ group.name }}
+        </option>
+      </select>
+    </div>
     <Draggable
-      v-if="!uiFlags.isFetching && macros.length"
+      v-if="!uiFlags.isFetching && macros.length && selectedGroupId === 'all'"
       v-model="orderedMacros"
       class="p-1"
       animation="200"
@@ -96,6 +136,21 @@ onMounted(() => {
         />
       </template>
     </Draggable>
+    <div
+      v-if="!uiFlags.isFetching && macros.length && selectedGroupId !== 'all'"
+      class="p-1"
+    >
+      <MacroItem
+        v-for="macro in filteredMacros"
+        :key="macro.id"
+        :macro="macro"
+        :is-executing="executingMacroId === macro.id"
+        @execute="onExecuteMacro(macro)"
+      />
+      <p v-if="!filteredMacros.length" class="p-3 text-sm text-n-slate-11">
+        No hay macros en este grupo.
+      </p>
+    </div>
     <ConversationResolveAttributesModal
       ref="resolveAttributesModalRef"
       @submit="submitPendingAttributes"

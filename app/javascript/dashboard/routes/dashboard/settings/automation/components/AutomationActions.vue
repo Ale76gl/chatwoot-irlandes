@@ -16,10 +16,10 @@ const props = defineProps({
     type: Function,
     required: true,
   },
-  files: {
-    type: Array,
-    default: () => [],
-  },
+  pipelineOptions: { type: Array, default: () => [] },
+  stageOptions: { type: Array, default: () => [] },
+  customFieldOptions: { type: Array, default: () => [] },
+  files: { type: Array, default: () => [] },
   showFileName: {
     type: Boolean,
     default: false,
@@ -68,6 +68,9 @@ const hasActionErrors = computed(() =>
         v-model="actions[i]"
         :action-types="actionTypes"
         :dropdown-values="getActionDropdownValues(action.action_name)"
+        :pipeline-options="pipelineOptions"
+        :stage-options="stageOptions"
+        :custom-field-options="customFieldOptions"
         :show-action-input="showActionInput(actionTypes, action.action_name)"
         :error-message="
           errors[`action_${i}`]

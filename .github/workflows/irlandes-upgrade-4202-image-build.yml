@@ -1,5 +1,8 @@
 name: Irlandes Chatwoot 4.20.2 image build
 on:
+  push:
+    branches:
+      - upgrade/irlandes-v4.20.2-20261201
   workflow_dispatch:
 
 permissions:

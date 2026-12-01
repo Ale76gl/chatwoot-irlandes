@@ -20,20 +20,16 @@ module AttachmentConcern
   private
 
   def process_attachment_action(action, record, blobs)
-    blob_ids = action[:action_params].map do |blob_id|
-      blob = ActiveStorage::Blob.find_signed(blob_id.to_s)
+    blob_id = action[:action_params].first
+    blob = ActiveStorage::Blob.find_signed(blob_id.to_s)
 
-      if blob.present?
-        blobs << blob
-        blob.id
-      elsif blob_already_attached?(record, blob_id)
-        blob_id
-      else
-        return nil
-      end
-    end
+    caption = action[:action_params].is_a?(Array) ? action[:action_params][1] : nil
+    return nil unless caption.nil? || (caption.is_a?(String) && caption.length <= 1024)
 
-    action.merge(action_params: blob_ids) if blob_ids.present?
+    return action.merge(action_params: [blob.id, caption].compact).tap { blobs << blob } if blob.present?
+    return action if blob_already_attached?(record, blob_id)
+
+    nil
   end
 
   def blob_already_attached?(record, blob_id)

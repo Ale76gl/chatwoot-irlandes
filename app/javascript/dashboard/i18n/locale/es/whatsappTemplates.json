@@ -26,6 +26,7 @@
       }
     },
     "PARSER": {
+      "CATALOG_RESEND": "Reenviar el catálogo deliberadamente",
       "VARIABLES_LABEL": "Variables",
       "HEADER_VARIABLES_LABEL": "Variables del encabezado",
       "LANGUAGE": "Idioma",

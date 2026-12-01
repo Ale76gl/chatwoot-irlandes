@@ -68,6 +68,20 @@ export default function useAutomationValues() {
     }))
   );
 
+  const messageOriginOptions = computed(() =>
+    [
+      'whatsapp_external',
+      'chatwoot',
+      'n8n',
+      'typebot',
+      'api',
+      'automation',
+    ].map(id => ({
+      id,
+      name: t(`AUTOMATION.MESSAGE_ORIGINS.${id.toUpperCase()}`),
+    }))
+  );
+
   const priorityOptions = computed(() =>
     PRIORITY_CONDITION_VALUES.map(item => ({
       id: item.id,
@@ -105,6 +119,7 @@ export default function useAutomationValues() {
       statusFilterOptions: statusFilterOptions.value,
       priorityOptions: priorityOptions.value,
       messageTypeOptions: messageTypeOptions.value,
+      messageOriginOptions: messageOriginOptions.value,
       teams: teams.value,
       languages,
       countries,

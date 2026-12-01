@@ -39,6 +39,16 @@ class Whatsapp::PopulateTemplateParametersService
     build_media_type_parameter(normalized_url, media_type.downcase, media_name)
   end
 
+  def build_media_id_parameter(media_id, media_type)
+    type = media_type.to_s.downcase
+    raise ArgumentError, 'Unsupported media type' unless %w[image video document].include?(type)
+
+    id = media_id.to_s.strip
+    raise ArgumentError, 'Invalid WhatsApp media ID' unless id.match?(/\A[0-9]{5,30}\z/)
+
+    { type: type, type.to_sym => { id: id } }
+  end
+
   def build_named_parameter(parameter_name, value)
     sanitized_value = sanitize_parameter(value.to_s)
     { type: 'text', parameter_name: parameter_name, text: sanitized_value }

@@ -387,6 +387,68 @@ const componentToRender = computed(() => {
   return TextBubble;
 });
 
+// Original publication URL for messages imported from Instagram/Facebook
+// comments. Validate the host before rendering an external link.
+const socialPostLink = computed(() => {
+  const provider =
+    props.contentAttributes?.metaCommentProvider ||
+    props.contentAttributes?.meta_comment_provider;
+  if (!['instagram', 'facebook'].includes(provider)) return '';
+  const raw =
+    props.contentAttributes?.mediaPermalink ||
+    props.contentAttributes?.media_permalink;
+  if (!raw || typeof raw !== 'string') return '';
+  try {
+    const url = new URL(raw);
+    const domain = provider === 'instagram' ? 'instagram.com' : 'facebook.com';
+    if (
+      url.protocol !== 'https:' ||
+      !(url.hostname === domain || url.hostname.endsWith('.' + domain))
+    )
+      return '';
+    return url.href;
+  } catch {
+    return '';
+  }
+});
+
+const socialPublication = computed(() => {
+  const provider =
+    props.contentAttributes?.metaCommentProvider ||
+    props.contentAttributes?.meta_comment_provider;
+  if (!['instagram', 'facebook'].includes(provider)) return null;
+  const video = props.attachments.find(
+    item => item.fileType === ATTACHMENT_TYPES.VIDEO
+  );
+  const image = props.attachments.find(
+    item => item.fileType === ATTACHMENT_TYPES.IMAGE
+  );
+  const attachment = video || image;
+  const caption = (
+    props.contentAttributes?.publicationCaption ||
+    props.contentAttributes?.publication_caption ||
+    ''
+  ).toString();
+  if (!attachment && !caption) return null;
+  const mediaUrl = attachment?.dataUrl || '';
+  if (
+    mediaUrl &&
+    (typeof mediaUrl !== 'string' || !mediaUrl.startsWith('https://'))
+  )
+    return null;
+  const thumbnail = image?.thumbUrl || '';
+  return {
+    provider,
+    isVideo: !!video,
+    mediaUrl,
+    thumbnail:
+      typeof thumbnail === 'string' && thumbnail.startsWith('https://')
+        ? thumbnail
+        : '',
+    caption,
+  };
+});
+
 const shouldShowContextMenu = computed(() => {
   return !props.contentAttributes?.isUnsupported;
 });
@@ -647,7 +709,56 @@ provideMessageContext({
           :referral="contentAttributes.referral"
         />
         <ForwardedEmailBanner v-if="isForwardedEmail" />
-        <Component :is="componentToRender" />
+        <div class="flex min-w-0 flex-col gap-1">
+          <Component :is="componentToRender" />
+          <div
+            v-if="socialPublication"
+            class="flex max-w-[280px] flex-col gap-1 rounded-md border border-n-weak p-2"
+          >
+            <span class="text-xs font-medium text-n-slate-11">
+              Publicación original ·
+              {{
+                socialPublication.provider === 'instagram'
+                  ? 'Instagram'
+                  : 'Facebook'
+              }}
+            </span>
+            <video
+              v-if="socialPublication.isVideo && socialPublication.mediaUrl"
+              :src="socialPublication.mediaUrl"
+              :poster="socialPublication.thumbnail || undefined"
+              controls
+              playsinline
+              preload="metadata"
+              class="max-h-[240px] w-full rounded object-contain"
+              aria-label="Video de la publicación original"
+            />
+            <img
+              v-else-if="socialPublication.mediaUrl"
+              :src="socialPublication.mediaUrl"
+              alt="Imagen de la publicación original"
+              loading="lazy"
+              class="max-h-[240px] w-full rounded object-contain"
+            />
+            <p
+              v-if="socialPublication.caption"
+              class="max-h-44 overflow-y-auto whitespace-pre-wrap break-words text-xs text-n-slate-11"
+            >
+              {{ socialPublication.caption }}
+            </p>
+          </div>
+          <a
+            v-if="socialPostLink"
+            :href="socialPostLink"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 text-xs text-n-blue-11 hover:underline"
+            @click.stop
+          >
+            Ver publicación original
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
       </div>
       <MessageError
         v-if="contentAttributes.externalError"

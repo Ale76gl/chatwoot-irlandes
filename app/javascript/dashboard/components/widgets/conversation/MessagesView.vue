@@ -15,6 +15,7 @@ import {
   useSessionStorage,
 } from '@vueuse/core';
 // composable
+import wootConstants from 'dashboard/constants/globals';
 import { useTrack } from 'dashboard/composables';
 import { useCampaignHistory } from 'dashboard/composables/useCampaignHistory';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
@@ -195,6 +196,10 @@ export default {
       conversationPanel: null,
       hasUserScrolled: false,
       isProgrammaticScroll: false,
+      messageSentSinceOpened: false,
+      labelSuggestions: [],
+      messengerClock: Date.now(),
+      messengerClockInterval: null,
     };
   },
 
@@ -205,6 +210,54 @@ export default {
       listLoadingStatus: 'getAllMessagesLoaded',
       isMetaMessageSendingDisabled: 'globalConfig/isMetaMessageSendingDisabled',
     }),
+    messengerWindowNotice() {
+      if (!this.isAFacebookInbox) return null;
+      const incoming = (this.currentChat?.messages || []).filter(
+        item => item.message_type === 0 && !item.private
+      );
+      const last = incoming.reduce(
+        (latest, item) => Math.max(latest, Number(item.created_at || 0)),
+        0
+      );
+      const summary = this.currentChat?.last_non_activity_message;
+      const summaryTime =
+        summary?.message_type === 0 ? Number(summary.created_at || 0) : 0;
+      const lastIncoming = Math.max(last, summaryTime);
+      if (!lastIncoming)
+        return {
+          text: 'Messenger · No hay mensaje entrante reciente. Verificá la ventana antes de responder.',
+          warning: true,
+        };
+      const left = lastIncoming * 1000 + 86400000 - this.messengerClock;
+      if (left <= 0)
+        return {
+          text: 'Messenger · Ventana de 24 h vencida. HUMAN_AGENT requiere aprobación de Meta.',
+          warning: true,
+        };
+      const minutes = Math.ceil(left / 60000);
+      const hours = Math.floor(minutes / 60);
+      const remainder = String(minutes % 60).padStart(2, '0');
+      return {
+        text:
+          'Messenger · Ventana de 24 h: ' +
+          hours +
+          ' h ' +
+          remainder +
+          ' min restantes',
+        warning: minutes <= 120,
+      };
+    },
+    isOpen() {
+      return this.currentChat?.status === wootConstants.STATUS_TYPE.OPEN;
+    },
+    shouldShowLabelSuggestions() {
+      return (
+        this.isOpen &&
+        this.captainTasksEnabled &&
+        this.isLabelSuggestionFeatureEnabled &&
+        !this.messageSentSinceOpened
+      );
+    },
     inboxId() {
       return this.currentChat.inbox_id;
     },
@@ -406,11 +459,16 @@ export default {
   },
 
   mounted() {
+    this.messengerClockInterval = window.setInterval(() => {
+      this.messengerClock = Date.now();
+    }, 30000);
     this.addScrollListener();
     this.fetchAllAttachmentsFromCurrentChat();
   },
 
   unmounted() {
+    if (this.messengerClockInterval)
+      window.clearInterval(this.messengerClockInterval);
     this.removeBusListeners();
     this.removeScrollListener();
   },
@@ -542,6 +600,18 @@ export default {
     class="flex flex-col justify-between flex-grow h-full min-w-0 m-0"
   >
     <div ref="topBannerRef">
+      <div
+        v-if="messengerWindowNotice"
+        role="status"
+        class="mx-2 mt-2 rounded-md px-3 py-2 text-xs font-medium"
+        :class="
+          messengerWindowNotice.warning
+            ? 'bg-n-ruby-2 text-n-ruby-11'
+            : 'bg-n-iris-2 text-n-iris-11'
+        "
+      >
+        {{ messengerWindowNotice.text }}
+      </div>
       <Banner
         v-if="isInstagramRestrictionBannerVisible"
         color-scheme="warning"

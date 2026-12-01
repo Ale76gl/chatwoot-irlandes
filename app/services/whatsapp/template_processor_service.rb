@@ -70,9 +70,15 @@ class Whatsapp::TemplateProcessorService
   end
 
   def build_media_header_params(header_data)
-    return [] if header_data['media_url'].blank? || header_data['media_type'].blank?
+    return [] if header_data['media_type'].blank?
 
-    media_param = parameter_builder.build_media_parameter(header_data['media_url'], header_data['media_type'], header_data['media_name'])
+    # Prefer a previously uploaded WhatsApp Cloud media ID over a remote URL.
+    # Existing URL-based templates remain backward compatible.
+    media_param = if header_data['media_id'].present?
+                    parameter_builder.build_media_id_parameter(header_data['media_id'], header_data['media_type'])
+                  elsif header_data['media_url'].present?
+                    parameter_builder.build_media_parameter(header_data['media_url'], header_data['media_type'], header_data['media_name'])
+                  end
     media_param ? [media_param] : []
   end
 

@@ -214,6 +214,12 @@ contacts:
 
 ### ----- Message Filters ----- ###
 messages:
+  message_origin:
+    attribute_type: "standard"
+    data_type: "text"
+    filter_operators:
+      - "equal_to"
+      - "not_equal_to"
   message_type:
     attribute_type: "standard"
     data_type: "numeric"

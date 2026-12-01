@@ -1,5 +1,5 @@
 <script setup>
-import { computed, watch, onMounted, ref } from 'vue';
+import { computed, watch, onMounted, onUnmounted, ref } from 'vue';
 import {
   useMapGetter,
   useFunctionGetter,
@@ -94,6 +94,62 @@ const conversationAdditionalAttributes = computed(
 );
 
 const channelType = computed(() => currentChat.value.meta?.channel);
+// Staging-only API mirror inboxes: not real Meta WhatsApp channels.
+const isWhatsAppSimulation = computed(
+  () =>
+    channelType.value === 'Channel::Api' &&
+    [5, 6].includes(Number(currentChat.value.inbox_id))
+);
+const isWhatsApp = computed(
+  () => channelType.value === 'Channel::Whatsapp' || isWhatsAppSimulation.value
+);
+const clockNow = ref(Date.now());
+let windowClock;
+onMounted(() => {
+  windowClock = window.setInterval(() => {
+    clockNow.value = Date.now();
+  }, 30000);
+});
+onUnmounted(() => window.clearInterval(windowClock));
+const whatsappWindow = computed(() => {
+  if (!isWhatsApp.value) return null;
+  const time = currentChat.value.last_incoming_message_at;
+  const parsed = Number(time);
+  const label = isWhatsAppSimulation.value ? 'Simulación WhatsApp · ' : '';
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return {
+      state: currentChat.value.can_reply ? 'unknown' : 'closed',
+      text:
+        label +
+        (isWhatsAppSimulation.value
+          ? 'Sin mensaje entrante registrado'
+          : currentChat.value.can_reply
+            ? 'Ventana: consultando último mensaje'
+            : 'Ventana cerrada · Solo plantilla aprobada'),
+    };
+  }
+  const expiry = parsed * 1000 + 24 * 60 * 60 * 1000;
+  const remaining = Math.max(0, expiry - clockNow.value);
+  if (
+    !remaining ||
+    (!isWhatsAppSimulation.value && currentChat.value.can_reply === false)
+  ) {
+    return {
+      state: 'closed',
+      text:
+        label +
+        (isWhatsAppSimulation.value
+          ? 'Más de 24 h desde el último mensaje'
+          : 'Ventana cerrada · Solo plantilla aprobada'),
+    };
+  }
+  const hours = Math.floor(remaining / 3600000);
+  const minutes = Math.ceil((remaining % 3600000) / 60000);
+  return {
+    state: 'open',
+    text: `${label}Ventana 24 h · Restan ${hours} h ${minutes} min`,
+  };
+});
 
 const contactGetter = useMapGetter('contacts/getContact');
 const contactId = computed(() => currentChat.value.meta?.sender?.id);
@@ -150,6 +206,29 @@ onMounted(() => {
       :title="$t('CONVERSATION.SIDEBAR.CONTACT')"
       @close="closeContactPanel"
     />
+    <div
+      v-if="whatsappWindow"
+      class="mx-3 my-2 px-3 py-2 rounded-lg border text-xs font-semibold"
+      :class="
+        whatsappWindow.state === 'open'
+          ? 'bg-green-50 text-green-800 border-green-200'
+          : whatsappWindow.state === 'closed'
+            ? 'bg-amber-50 text-amber-900 border-amber-200'
+            : 'bg-n-alpha-2 text-n-slate-11 border-n-weak'
+      "
+      role="status"
+      aria-live="polite"
+    >
+      <span class="i-lucide-clock size-3.5 inline-block align-middle me-1" />
+      {{ whatsappWindow.text }}
+      <div class="text-[10px] font-normal mt-1 opacity-75">
+        {{
+          isWhatsAppSimulation
+            ? 'Solo referencia temporal de la copia. No confirma permisos de envío de Meta ni abre la ventana real.'
+            : 'Regla de mensajes libres de WhatsApp. No indica una promoción de facturación de 72 h.'
+        }}
+      </div>
+    </div>
     <ContactInfo :contact="contact" :channel-type="channelType" />
     <div class="px-2 pb-8 list-group">
       <Draggable

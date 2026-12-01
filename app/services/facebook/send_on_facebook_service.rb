@@ -8,6 +8,14 @@ class Facebook::SendOnFacebookService < Base::SendOnChannelService
   end
 
   def perform_reply
+    if messenger_window_status == :closed
+      Messages::StatusUpdateService.new(
+        message, 'failed',
+        'Ventana de 24 horas vencida. HUMAN_AGENT no autorizado; no se envió.'
+      ).perform
+      return
+    end
+
     send_message_to_facebook fb_text_message_params if message.content.present?
 
     if message.attachments.present?
@@ -96,14 +104,38 @@ class Facebook::SendOnFacebookService < Base::SendOnChannelService
     merge_human_agent_tag(params)
   end
 
-  def merge_human_agent_tag(params)
-    unless GlobalConfigService.load('ENABLE_MESSENGER_CHANNEL_HUMAN_AGENT', nil) && human_agent_tag_applicable?
-      params[:messaging_type] = 'RESPONSE'
-      return params
-    end
+  # The standard response window is 24 hours from the last incoming message.
+  # String 'false' is NOT a truthy authorization switch. Human Agent requires
+  # explicit Meta approval and may only be used within its approved 7-day limit.
+  def messenger_window_status
+    incoming_at = conversation.messages.incoming.where(private: false).maximum(:created_at)
+    return :closed if incoming_at.blank?
 
-    params[:messaging_type] = 'MESSAGE_TAG'
-    params[:tag] = 'HUMAN_AGENT'
+    elapsed = Time.current - incoming_at
+    return :standard if elapsed < 24.hours
+    return :human_agent if elapsed < 7.days && human_agent_approved?
+
+    :closed
+  end
+
+  def human_agent_approved?
+    ActiveModel::Type::Boolean.new.cast(
+      GlobalConfigService.load('ENABLE_MESSENGER_CHANNEL_HUMAN_AGENT', false)
+    ) == true
+  end
+
+  def merge_human_agent_tag(params)
+    case messenger_window_status
+    when :standard
+      params[:messaging_type] = 'RESPONSE'
+      params.delete(:tag)
+    when :human_agent
+      params[:messaging_type] = 'MESSAGE_TAG'
+      params[:tag] = 'HUMAN_AGENT'
+    else
+      raise Facebook::Messenger::FacebookError,
+            'Ventana de Messenger cerrada. HUMAN_AGENT no está autorizado; no se envió el mensaje.'
+    end
     params
   end
 

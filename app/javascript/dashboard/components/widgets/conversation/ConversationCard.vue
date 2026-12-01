@@ -1,12 +1,13 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { useMapGetter } from 'dashboard/composables/store';
+import ConversationAPI from 'dashboard/api/conversations';
 import { getLastMessage } from 'dashboard/helper/conversationHelper';
 import Avatar from 'next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import MessagePreview from './MessagePreview.vue';
 import InboxName from '../InboxName.vue';
 import TimeAgo from 'dashboard/components/ui/TimeAgo.vue';
-import CardLabels from './conversationCardComponents/CardLabels.vue';
 import CardPriorityIcon from 'dashboard/components-next/Conversation/ConversationCard/CardPriorityIcon.vue';
 import UnreadBadge from 'dashboard/components-next/Conversation/ConversationCard/UnreadBadge.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
@@ -33,11 +34,102 @@ const emit = defineEmits([
   'deSelectConversation',
 ]);
 
+const quickLabels = ref([...(props.chat.labels || [])]);
+const quickSaving = ref(false);
+const quickError = ref('');
+const quickAccountLabels = useMapGetter('labels/getLabels');
+watch(
+  () => props.chat.labels,
+  next => {
+    quickLabels.value = [...(next || [])];
+  },
+  { deep: true }
+);
+const quickCatalogNotice = computed(() =>
+  quickLabels.value.includes('click_catalogo')
+);
+const saveQuickLabel = async e => {
+  const value = String(e.target.value || '');
+  e.target.value = '';
+  if (!value || quickSaving.value) return;
+  const pivot = value.indexOf(':');
+  const action = value.slice(0, pivot);
+  const label = value.slice(pivot + 1);
+  if (!label || !['add', 'remove'].includes(action)) return;
+  const next =
+    action === 'add'
+      ? [...new Set([...quickLabels.value, label])]
+      : quickLabels.value.filter(x => x !== label);
+  if (next.length === quickLabels.value.length) return;
+  quickSaving.value = true;
+  quickError.value = '';
+  try {
+    const response = await ConversationAPI.updateLabels(props.chat.id, next);
+    quickLabels.value = Array.isArray(response.data?.payload)
+      ? response.data.payload
+      : next;
+  } catch {
+    quickError.value = 'No se pudo guardar la etiqueta';
+  } finally {
+    quickSaving.value = false;
+  }
+};
+
 const hovered = ref(false);
 
+const accountLabels = useMapGetter('labels/getLabels');
+const coloredLabels = computed(() => {
+  const set = new Set(quickLabels.value);
+  return (accountLabels.value || [])
+    .filter(label => set.has(label.title))
+    .slice(0, 4);
+});
+const safeLabelColor = value =>
+  /^#[a-f\d]{6}$/i.test(value || '') ? value : '#E5E7EB';
+const coloredLabelStyle = value => {
+  const color = safeLabelColor(value);
+  const parts = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+  const isLight =
+    (parts[0] * 299 + parts[1] * 587 + parts[2] * 114) / 1000 > 155;
+  return { backgroundColor: color, color: isLight ? '#111827' : '#FFFFFF' };
+};
+const creationDate = computed(() => {
+  const value = props.chat.created_at;
+  if (!value) return '—';
+  const d = new Date(
+    (typeof value === 'number' ? value : Number(value)) * 1000
+  );
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('es-AR');
+});
+const lastMessageInChat = computed(() => getLastMessage(props.chat));
+const outgoingLastMessage = computed(() => {
+  const msg = lastMessageInChat.value;
+  return (
+    msg &&
+    (msg.message_type === 1 || msg.message_type === 'outgoing') &&
+    !msg.private
+  );
+});
+const deliveryStatus = computed(() => {
+  if (!outgoingLastMessage.value) return '';
+  const status = lastMessageInChat.value?.status;
+  const st =
+    typeof status === 'string'
+      ? status.toLowerCase()
+      : ['sent', 'delivered', 'read', 'failed'][status] || '';
+  return st;
+});
+const deliveryText = computed(
+  () =>
+    ({
+      sent: 'Enviado',
+      delivered: 'Entregado',
+      read: 'Leído',
+      failed: 'Fallido',
+    })[deliveryStatus.value] || ''
+);
 const unreadCount = computed(() => props.chat.unread_count);
 const hasUnread = computed(() => unreadCount.value > 0);
-const lastMessageInChat = computed(() => getLastMessage(props.chat));
 
 const voiceCallData = computed(() => {
   const last = lastMessageInChat.value;
@@ -50,12 +142,16 @@ const voiceCallData = computed(() => {
   };
 });
 
+// Número real del contacto asociado a la conversación (no el de la bandeja).
+const contactPhone = computed(() => {
+  const contact = props.chat?.meta?.sender || {};
+  const phone =
+    props.currentContact?.phone_number || contact.phone_number || '';
+  const value = String(phone).trim();
+  return /^\+?[0-9\s().-]{7,25}$/.test(value) ? value : '';
+});
 const showMetaSection = computed(() => {
-  return (
-    props.showInboxName ||
-    (props.showAssignee && props.assignee.name) ||
-    props.chat.priority
-  );
+  return props.showInboxName || props.assignee.name || props.chat.priority;
 });
 
 const isAIAssignee = computed(() =>
@@ -67,7 +163,7 @@ const hasSlaPolicyId = computed(
 );
 
 const showLabelsSection = computed(() => {
-  return props.chat.labels?.length > 0 || hasSlaPolicyId.value;
+  return quickLabels.value.length > 0 || hasSlaPolicyId.value;
 });
 
 const messagePreviewClass = computed(() => {
@@ -155,7 +251,17 @@ watch(
           'mx-2': compact,
         }"
       >
-        <InboxName v-if="showInboxName" :inbox="inbox" class="flex-1 min-w-0" />
+        <div
+          v-if="showInboxName"
+          class="flex items-center min-w-0 flex-1 gap-4"
+        >
+          <InboxName :inbox="inbox" class="flex-shrink-0 min-w-0 max-w-[45%]" />
+          <span
+            v-if="contactPhone"
+            class="text-n-slate-11 text-xs font-semibold whitespace-nowrap truncate min-w-0"
+            :title="contactPhone"
+            >{{ contactPhone }}</span>
+        </div>
         <div
           class="flex items-baseline gap-2 flex-shrink-0"
           :class="{
@@ -163,7 +269,7 @@ watch(
           }"
         >
           <span
-            v-if="showAssignee && assignee.name"
+            v-if="assignee.name"
             class="text-n-slate-11 text-xs font-medium leading-3 py-0.5 px-0 inline-flex items-center gap-px truncate"
           >
             <Icon
@@ -191,13 +297,37 @@ watch(
         :direction="voiceCallData.direction"
         :message-preview-class="messagePreviewClass"
       />
-      <MessagePreview
+      <div
         v-else-if="lastMessageInChat"
         key="message-preview"
-        :message="lastMessageInChat"
-        class="my-0 mx-2 leading-6 h-6 flex-1 min-w-0 text-sm"
-        :class="messagePreviewClass"
-      />
+        class="flex items-center gap-1 mx-2 min-w-0 h-6"
+      >
+        <MessagePreview
+          :message="lastMessageInChat"
+          irlandes-direction
+          class="leading-6 h-6 flex-1 min-w-0 text-sm"
+          :class="messagePreviewClass"
+        />
+        <span
+          v-if="outgoingLastMessage && deliveryText"
+          :title="deliveryText"
+          :aria-label="deliveryText"
+          class="text-xs font-bold flex-shrink-0"
+          :class="
+            deliveryStatus === 'read'
+              ? 'text-[#2395ff]'
+              : deliveryStatus === 'failed'
+                ? 'text-red-500'
+                : 'text-n-slate-9'
+          "
+          >{{
+            deliveryStatus === 'sent'
+              ? '✓'
+              : deliveryStatus === 'failed'
+                ? '!'
+                : '✓✓'
+          }}</span>
+      </div>
       <p
         v-else
         key="no-messages"
@@ -217,28 +347,83 @@ watch(
         class="absolute flex flex-col ltr:right-3 rtl:left-3"
         :class="showMetaSection ? 'top-8' : 'top-4'"
       >
-        <span class="ml-auto font-normal leading-4 text-xxs">
+        <span
+          class="ml-auto font-normal leading-3 text-[10px] text-n-slate-9"
+          :title="'Creación: ' + creationDate"
+          >Creación: {{ creationDate }}</span>
+        <span
+          class="ml-auto font-normal leading-4 text-xxs"
+          title="Último mensaje"
+        >
           <TimeAgo
             :last-activity-timestamp="chat.timestamp"
             :created-at-timestamp="chat.created_at"
             :conversation-id="chat.id"
           />
         </span>
+        <div
+          class="flex items-center gap-1 ltr:ml-auto rtl:mr-auto"
+          @click.stop
+        >
+          <span
+            v-if="quickCatalogNotice"
+            :title="
+              chat.custom_attributes?.fecha_ultimo_click_catalogo ||
+              'Abrió el catálogo'
+            "
+            >🔔</span>
+          <select
+            :disabled="quickSaving"
+            aria-label="Agregar o quitar etiqueta"
+            title="Etiquetar conversación"
+            class="w-10 h-5 text-xs rounded border border-n-slate-5 bg-n-surface-1"
+            @click.stop
+            @change.stop="saveQuickLabel"
+          >
+            <option value="">🏷</option>
+            <option
+              v-for="label in quickAccountLabels || []"
+              :key="'a' + label.id"
+              :value="'add:' + label.title"
+            >
+              + {{ label.title }}
+            </option>
+            <option
+              v-for="label in quickAccountLabels || []"
+              :key="'r' + label.id"
+              :value="'remove:' + label.title"
+            >
+              − {{ label.title }}
+            </option>
+          </select>
+          <span
+v-if="quickError" class="text-red-500"
+:title="quickError"
+            >!</span>
+        </div>
         <UnreadBadge
           v-if="hasUnread"
           :count="unreadCount"
           class="ltr:ml-auto rtl:mr-auto mt-1"
         />
       </div>
-      <CardLabels
+      <div
         v-if="showLabelsSection"
-        :conversation-labels="chat.labels"
-        class="mt-0.5 mx-2 mb-0"
+        class="flex flex-wrap gap-1 mx-2 mt-1 mb-1 min-w-0"
       >
-        <template v-if="hasSlaPolicyId" #before>
-          <SLACardLabel :chat="chat" class="ltr:mr-1 rtl:ml-1" />
-        </template>
-      </CardLabels>
+        <SLACardLabel
+          v-if="hasSlaPolicyId"
+          :chat="chat"
+          class="ltr:mr-1 rtl:ml-1"
+        />
+        <span
+          v-for="label in coloredLabels"
+          :key="label.id || label.title"
+          class="rounded-md px-1.5 py-0.5 text-[10px] font-semibold max-w-full truncate"
+          :title="label.title"
+          :style="coloredLabelStyle(label.color)"
+          >{{ label.title }}</span>
+      </div>
     </div>
   </div>
 </template>

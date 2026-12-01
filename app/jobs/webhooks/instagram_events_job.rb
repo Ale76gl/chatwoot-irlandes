@@ -40,12 +40,13 @@ class Webhooks::InstagramEventsJob < MutexApplicationJob
   private
 
   def process_single_entry(entry)
-    if test_event?(entry)
-      process_test_event(entry)
-      return
+    # Instagram comment changes have a different schema from DM messaging.
+    # Do not treat them as synthetic DM test events (which raised NoMethodError).
+    Array(entry[:changes]).each do |change|
+      Instagram::CommentToApiInboxService.new(entry: entry, change: change).perform
     end
 
-    process_messages(entry)
+    process_messages(entry) if entry[:messaging].present? || entry[:standby].present?
   end
 
   def process_messages(entry)

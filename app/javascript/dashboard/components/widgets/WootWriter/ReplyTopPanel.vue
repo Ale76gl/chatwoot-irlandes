@@ -8,6 +8,7 @@ import { REPLY_EDITOR_MODES, CHAR_LENGTH_WARNING } from './constants';
 import { CAPTAIN_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import EditorModeToggle from './EditorModeToggle.vue';
+import IrlandesMacroGroupPicker from './IrlandesMacroGroupPicker.vue';
 import CopilotMenuBar from './CopilotMenuBar.vue';
 
 export default {
@@ -15,6 +16,7 @@ export default {
   components: {
     NextButton,
     EditorModeToggle,
+    IrlandesMacroGroupPicker,
     CopilotMenuBar,
   },
   directives: {
@@ -41,6 +43,10 @@ export default {
       type: Number,
       default: null,
     },
+    enableMacros: {
+      type: Boolean,
+      default: false,
+    },
     isMessageLengthReachingThreshold: {
       type: Boolean,
       default: () => false,
@@ -58,7 +64,12 @@ export default {
       default: false,
     },
   },
-  emits: ['setReplyMode', 'toggleEditorSize', 'executeCopilotAction'],
+  emits: [
+    'setReplyMode',
+    'toggleEditorSize',
+    'executeCopilotAction',
+    'executeMacro',
+  ],
   setup(props, { emit }) {
     const setReplyMode = mode => {
       emit('setReplyMode', mode);
@@ -102,6 +113,21 @@ export default {
       showCopilotMenu.value = false;
     };
 
+    // Solo copia el enlace; enviar un WhatsApp sigue siendo una acción explícita del vendedor.
+    const shippingLinkNotice = ref('');
+    const copyShippingLink = async () => {
+      const cid = Number(props.conversationId);
+      if (!Number.isSafeInteger(cid) || cid < 1) return;
+      const url = `https://n8n.store-irlandes.com/webhook/formulario-datos-alta-cliente?conversation_id=${cid}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        shippingLinkNotice.value = 'Link copiado';
+      } catch (_) {
+        window.prompt('Copiá el enlace de datos de envío:', url);
+        shippingLinkNotice.value = 'Link generado';
+      }
+    };
+
     const keyboardEvents = {
       'Alt+KeyP': {
         action: () => handleNoteClick(),
@@ -125,6 +151,8 @@ export default {
       copilotToggleRef,
       toggleCopilotMenu,
       handleClickOutside,
+      shippingLinkNotice,
+      copyShippingLink,
     };
   },
   computed: {
@@ -154,12 +182,46 @@ export default {
   <div
     class="flex justify-between gap-2 h-[3.25rem] items-center ltr:pl-3 ltr:pr-2 rtl:pr-3 rtl:pl-2"
   >
-    <EditorModeToggle
-      :mode="mode"
-      :disabled="disabled"
-      :is-reply-restricted="isReplyRestricted"
-      @toggle-mode="handleModeToggle"
-    />
+    <div class="flex items-center gap-2 min-w-0">
+      <EditorModeToggle
+        :mode="mode"
+        :disabled="disabled"
+        :is-reply-restricted="isReplyRestricted"
+        @toggle-mode="handleModeToggle"
+      />
+      <IrlandesMacroGroupPicker
+        v-if="enableMacros"
+        :disabled="disabled || isEditorDisabled"
+        :conversation-id="conversationId"
+        @execute-macro="$emit('executeMacro', $event)"
+      />
+      <button
+        v-if="conversationId"
+        type="button"
+        class="irlandes-link-datos"
+        :disabled="disabled || !conversationId"
+        title="Copiar enlace de datos de envío para esta conversación"
+        @click="copyShippingLink"
+      >
+        Link Datos envío
+      </button>
+      <button
+        v-if="conversationId"
+        type="button"
+        class="irlandes-link-datos"
+        disabled
+        title="Link datos Comerciales: formulario pendiente de definir"
+      >
+        Link datos Comerciales
+      </button>
+      <span
+        v-if="shippingLinkNotice"
+        class="text-xs text-n-green-9"
+        role="status"
+      >
+        {{ shippingLinkNotice }}
+      </span>
+    </div>
     <div class="flex items-center mx-4 my-0">
       <div v-if="isMessageLengthReachingThreshold" class="text-xs">
         <span :class="charLengthClass">
@@ -204,3 +266,25 @@ export default {
     </div>
   </div>
 </template>
+
+<style scoped>
+.irlandes-link-datos {
+  border: 1px solid var(--color-border, #cbd5e1);
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: inherit;
+  white-space: nowrap;
+  background: transparent;
+}
+.irlandes-link-datos:hover:not(:disabled) {
+  background: #e8f5ee;
+  color: #176b48;
+}
+.irlandes-link-datos:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+</style>

@@ -9,7 +9,11 @@ const allElementsNumbers = arr => {
 const formatArray = params => {
   if (params.length <= 0) {
     params = [];
-  } else if (allElementsString(params) || allElementsNumbers(params)) {
+  } else if (
+    allElementsString(params) ||
+    allElementsNumbers(params) ||
+    params.every(elem => typeof elem === 'string' || typeof elem === 'number')
+  ) {
     params = [...params];
   } else {
     params = params.map(val => val.id);

@@ -46,11 +46,48 @@ const providerBrandIconMap = {
 
 const resolveInbox = inbox => inbox?.value ?? inbox;
 
+// API mirror inboxes in staging retain their actual API transport, but show
+// the branding of the source network. Match exact names; do not infer from IDs.
+const simulatedBrandIcon = inbox => {
+  if ((inbox?.channel_type || inbox?.channelType) !== INBOX_TYPES.API)
+    return null;
+  const name = inbox?.name || '';
+  if (name === 'WA Alejandro' || name === 'WA Julian')
+    return 'i-logos-whatsapp-icon';
+  if (
+    name === 'Instagram DM – irlandes.oficial (staging)' ||
+    name === 'Comentarios Instagram – irlandes.oficial'
+  )
+    return 'i-woot-instagram-color';
+  if (name === 'Facebook Messenger – Irlandes_ok (staging)')
+    return 'i-logos-messenger';
+  if (name === 'Comentarios Facebook – Irlandes_ok') return 'i-logos-facebook';
+  return null;
+};
+
+// Irlandes comments API inbox: present the Instagram identity, not the API glyph.
+// This is intentionally restricted to inbox 12; other API inboxes keep their icon.
+const isInstagramCommentInbox = inbox =>
+  Number(inbox?.id) === 12 &&
+  (inbox?.channel_type || inbox?.channelType) === INBOX_TYPES.API;
+
+// Facebook comments are imported into a separate API inbox, not Messenger.
+// Use its Facebook icon only for inbox 15.
+const isFacebookCommentInbox = inbox =>
+  Number(inbox?.id) === 15 &&
+  (inbox?.channel_type || inbox?.channelType) === INBOX_TYPES.API;
+
 export function useChannelIcon(inbox) {
   const channelIcon = computed(() => {
     const inboxDetails = resolveInbox(inbox);
     const type = inboxDetails.channel_type;
-    let icon = channelTypeIconMap[type];
+    let icon =
+      simulatedBrandIcon(inboxDetails) ||
+      (isInstagramCommentInbox(inboxDetails)
+        ? 'i-woot-instagram'
+        : isFacebookCommentInbox(inboxDetails)
+          ? 'i-logos-facebook'
+          : channelTypeIconMap[type]);
 
     if (type === INBOX_TYPES.EMAIL && inboxDetails.provider) {
       if (Object.keys(providerIconMap).includes(inboxDetails.provider)) {
@@ -81,7 +118,13 @@ export function useChannelBrandIcon(inbox) {
   return computed(() => {
     const inboxDetails = resolveInbox(inbox);
     const type = inboxDetails.channel_type;
-    let icon = channelTypeBrandIconMap[type];
+    let icon =
+      simulatedBrandIcon(inboxDetails) ||
+      (isInstagramCommentInbox(inboxDetails)
+        ? 'i-woot-instagram-color'
+        : isFacebookCommentInbox(inboxDetails)
+          ? 'i-logos-facebook'
+          : channelTypeBrandIconMap[type]);
 
     if (type === INBOX_TYPES.EMAIL && inboxDetails.provider) {
       if (Object.keys(providerBrandIconMap).includes(inboxDetails.provider)) {

@@ -36,3 +36,13 @@ Fecha de auditoría: 2026-12-01.
 ## Notas
 La migración personalizada del 9/11/2026 de carpetas de macros existe en producción y se conserva en la nueva rama.
 El despliegue directo del web causa arranque prolongado por procesos personalizados; usar despliegue paralelo.
+
+## Auditoría ampliada de imagen real (2026-12-01)
+- Se extrajeron **73 MB** de app/lib/config/migraciones desde la imagen que atiende producción.
+- Comparación con upstream v4.19.1: **85 archivos personalizados**.
+- Se trasladaron 55 adicionales que no cambian en upstream 4.20.2 o no existen en el upstream; todos quedaron restringidos a la rama de actualización.
+- Se fusionaron manualmente nuevas acciones comerciales, coexistencia WhatsApp en ajustes, accesos Kanban y ejecución de macros desde el editor.
+- La verificación sintáctica de 20 archivos Ruby portados aprobó bajo Ruby 3.4.13.
+- En 31 archivos de frontend se detectaron inicialmente 442 errores ESLint. Las correcciones automáticas los redujeron a 134, aún pendientes principalmente traducciones y algunas reglas de estilo/estructura.
+- Una prueba de migraciones sobre base descartable con esquema upstream v4.19.1 aprobó en GitHub. **Aún falta migrar copia real y comprobar datos comerciales.**
+- Este commit sigue siendo una candidata **NO PUBLICABLE** hasta revisión de lint global, integración funcional e índices sobre la copia de producción.

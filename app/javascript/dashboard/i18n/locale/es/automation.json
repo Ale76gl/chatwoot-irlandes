@@ -234,7 +234,16 @@
       "HIGH": "Alta",
       "URGENT": "Urgente"
     },
+    "MESSAGE_ORIGINS": {
+      "WHATSAPP_EXTERNAL": "WhatsApp celular",
+      "CHATWOOT": "Chatwoot",
+      "N8N": "n8n",
+      "TYPEBOT": "Typebot",
+      "API": "Otra integración por API",
+      "AUTOMATION": "Automatización"
+    },
     "ATTRIBUTES": {
+      "MESSAGE_ORIGIN": "Origen del mensaje",
       "MESSAGE_TYPE": "Tipo de mensaje",
       "PRIVATE_NOTE": "Nota privada",
       "MESSAGE_CONTAINS": "Contenido del mensaje",

@@ -2,13 +2,77 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
   def send_message(phone_number, message)
     @message = message
 
-    if message.attachments.present?
+    if irlandes_media_buttons_message?(message)
+      send_irlandes_media_buttons_message(phone_number, message)
+    elsif message.attachments.present?
       send_attachment_message(phone_number, message)
     elsif message.content_type == 'input_select'
       send_interactive_text_message(phone_number, message)
     else
       send_text_message(phone_number, message)
     end
+  end
+
+  # Irlandes: preserve Typebot video + text + reply buttons as ONE WhatsApp interactive message.
+  # The production workflow can send this format only for n8n-owned Julian conversations.
+  def irlandes_media_buttons_message?(message)
+    attrs = message.content_attributes || {}
+    allowed_pilot = message.conversation_id == 964 && attrs['automation_source'] == 'irlandes_n8n_modular_964'
+    conversation_attrs = message.conversation.custom_attributes || {}
+    allowed_julian = message.account_id == 1 && message.inbox_id == 21 &&
+      conversation_attrs['pipeline_comercial'] == 'WhatsApp Julián' && conversation_attrs['irlandes_engine'] == 'n8n' &&
+      attrs['automation_source'] == 'irlandes_n8n_modular_prod'
+    (allowed_pilot || allowed_julian) &&
+      attrs['irlandes_media_buttons'] == true && message.content_type == 'input_select' &&
+      message.attachments.first&.video?
+  end
+
+  def send_irlandes_media_buttons_message(phone_number, message)
+    items = Array(message.content_attributes['items']).first(3)
+    raise ArgumentError, 'Invalid Typebot buttons' if items.empty? || items.any? do |item|
+      title = item['title'].to_s
+      value = item['value'].to_s
+      title.empty? || title.length > 20 || value.empty? || value.length > 256
+    end
+
+    body_text = message.outgoing_content.to_s
+    raise ArgumentError, 'Invalid Typebot body' if body_text.empty? || body_text.length > 1024
+
+    attachment = message.attachments.first
+    media = Whatsapp::MediaUploadService.new(whatsapp_channel, attachment).perform || { 'link' => attachment.download_url }
+    interactive = {
+      type: 'button',
+      header: { type: 'video', video: media },
+      body: { text: body_text },
+      action: { buttons: items.map { |item|
+        { type: 'reply', reply: { id: item['value'].to_s, title: item['title'].to_s } }
+      } }
+    }
+    response = HTTParty.post(
+      "#{phone_id_path('v24.0')}/messages",
+      headers: api_headers,
+      body: { messaging_product: 'whatsapp', **recipient_params(phone_number),
+              type: 'interactive', interactive: interactive }.to_json
+    )
+    process_response(response, message)
+  end
+
+  def send_typing_indicator(message_id)
+    return false if message_id.blank?
+
+    response = HTTParty.post(
+      "#{phone_id_path}/messages",
+      headers: api_headers,
+      body: {
+        messaging_product: 'whatsapp',
+        status: 'read',
+        message_id: message_id,
+        typing_indicator: { type: 'text' }
+      }.to_json
+    )
+
+    Rails.logger.warn("[WHATSAPP] typing indicator failed: #{response.code} #{response.body}") unless response.success?
+    response.success?
   end
 
   def send_template(phone_number, template_info, message)
@@ -240,8 +304,28 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
     }
   end
 
+  def normalized_cta_url(cta)
+    url = (cta['url'] || cta[:url]).to_s
+    url
+  end
+
   def send_interactive_text_message(phone_number, message)
-    payload = create_payload_based_on_items(message)
+    cta = message.content_attributes['cta_url'] || message.content_attributes[:cta_url]
+    payload = if cta.present?
+                {
+                  type: 'cta_url',
+                  body: { text: message.outgoing_content },
+                  action: {
+                    name: 'cta_url',
+                    parameters: {
+                      display_text: cta['display_text'] || cta[:display_text] || 'Ver catálogo',
+                      url: normalized_cta_url(cta)
+                    }
+                  }
+                }
+              else
+                create_payload_based_on_items(message)
+              end
 
     response = HTTParty.post(
       "#{phone_id_path}/messages",

@@ -10,6 +10,10 @@ export default {
       type: Object,
       required: true,
     },
+    irlandesDirection: {
+      type: Boolean,
+      default: false,
+    },
     showMessageType: {
       type: Boolean,
       default: true,
@@ -69,6 +73,18 @@ export default {
         class="-mt-0.5 align-middle text-n-slate-11 inline-block"
         icon="lock-closed"
       />
+      <span
+        v-else-if="irlandesDirection && messageByAgent"
+        title="Mensaje saliente"
+        aria-label="Mensaje saliente"
+        class="inline-block align-middle font-bold text-green-600 me-1"
+        >↗</span>
+      <span
+        v-else-if="irlandesDirection && !isMessageAnActivity"
+        title="Mensaje entrante"
+        aria-label="Mensaje entrante"
+        class="inline-block align-middle font-bold text-red-600 me-1"
+        >↙</span>
       <fluent-icon
         v-else-if="messageByAgent"
         size="16"

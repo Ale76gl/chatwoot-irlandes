@@ -329,7 +329,14 @@ const automationActionTypes = computed(() => {
 
   return actionTypes.map(action => ({
     ...action,
-    label: t(`AUTOMATION.ACTIONS.${action.label}`),
+    label:
+      action.key === 'update_custom_field'
+        ? 'Actualizar campo personalizado'
+        : action.key === 'save_first_incoming_message'
+          ? 'Guardar mensaje entrante en 1er mensaje'
+          : action.key === 'move_pipeline_stage'
+            ? 'Mover a pipeline y etapa'
+            : t(`AUTOMATION.ACTIONS.${action.label}`),
     icon: getActionIcon(action.key),
   }));
 });
@@ -522,6 +529,25 @@ defineExpose({ open, close });
         v-model="automation.actions"
         :action-types="automationActionTypes"
         :get-action-dropdown-values="getActionDropdownValues"
+        :pipeline-options="
+          getConditionDropdownValues('pipeline_comercial') || []
+        "
+        :stage-options="getConditionDropdownValues('etapa_comercial') || []"
+        :custom-field-options="
+          filterTypes
+            .filter(
+              f =>
+                ['conversation_attribute', 'contact_attribute'].includes(
+                  f.attributeModel
+                ) && !f.disabled
+            )
+            .map(f => ({
+              key: f.attributeKey,
+              name: f.attributeName,
+              scope: f.attributeModel,
+              options: f.options,
+            }))
+        "
         :files="automation.files"
         :show-file-name="isEditMode"
         :errors="errors"

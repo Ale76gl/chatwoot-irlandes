@@ -27,6 +27,12 @@ export const AUTOMATIONS = {
         filterOperators: OPERATOR_TYPES_1,
       },
       {
+        key: 'message_origin',
+        name: 'MESSAGE_ORIGIN',
+        inputType: 'search_select',
+        filterOperators: OPERATOR_TYPES_1,
+      },
+      {
         key: 'private_note',
         name: 'PRIVATE_NOTE',
         inputType: 'search_select',
@@ -737,6 +743,21 @@ export const AUTOMATION_RULE_EVENTS = [
 ];
 
 export const AUTOMATION_ACTION_TYPES = [
+  {
+    key: 'update_custom_field',
+    label: 'UPDATE_CUSTOM_FIELD',
+    inputType: 'custom_field',
+  },
+  {
+    key: 'save_first_incoming_message',
+    label: 'SAVE_FIRST_INCOMING_MESSAGE',
+    inputType: 'first_message_mode',
+  },
+  {
+    key: 'move_pipeline_stage',
+    label: 'MOVE_PIPELINE_STAGE',
+    inputType: 'pipeline_stage',
+  },
   {
     key: 'assign_agent',
     label: 'ASSIGN_AGENT',

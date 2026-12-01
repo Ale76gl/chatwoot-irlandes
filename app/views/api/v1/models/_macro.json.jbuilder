@@ -1,6 +1,7 @@
 json.id macro.id
 json.name macro.name
 json.visibility macro.visibility
+json.irlandes_macro_group_id macro.irlandes_macro_group_id
 
 if macro.created_by.present?
   json.created_by do

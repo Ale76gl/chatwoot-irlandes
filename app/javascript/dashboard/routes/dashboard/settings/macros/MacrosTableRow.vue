@@ -15,8 +15,12 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  macroGroups: {
+    type: Array,
+    default: () => [],
+  },
 });
-defineEmits(['delete']);
+defineEmits(['delete', 'changeGroup']);
 const { t } = useI18n();
 
 const createdByName = computed(() => {
@@ -55,6 +59,24 @@ const editTooltip = computed(() =>
         </span>
       </BaseTableCell>
 
+      <BaseTableCell class="max-w-0">
+        <select
+          :value="macro.irlandes_macro_group_id || ''"
+          :disabled="!canManageMacro"
+          :aria-label="`Grupo de ${macro.name}`"
+          class="max-w-44 rounded-md border border-n-weak bg-n-solid-1 text-n-slate-12 text-sm p-1.5"
+          @change="$emit('changeGroup', $event.target.value)"
+        >
+          <option value="">Sin grupo</option>
+          <option
+            v-for="group in macroGroups"
+            :key="group.id"
+            :value="group.id"
+          >
+            {{ group.name }}
+          </option>
+        </select>
+      </BaseTableCell>
       <BaseTableCell class="max-w-0">
         <div v-if="macro.created_by" class="flex items-center gap-2 min-w-0">
           <Avatar

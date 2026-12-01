@@ -1,5 +1,5 @@
 <script setup>
-import { computed, useTemplateRef } from 'vue';
+import { computed, ref, watch, useTemplateRef } from 'vue';
 import { getLastMessage } from 'dashboard/helper/conversationHelper';
 import CardAvatar from './CardAvatar.vue';
 import CardContent from './CardContent.vue';
@@ -12,6 +12,8 @@ import SLACardLabel from 'dashboard/components-next/Conversation/Sla/SLACardLabe
 import CardStatusIcon from './CardStatusIcon.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import ConversationAPI from 'dashboard/api/conversations';
+import { useMapGetter } from 'dashboard/composables/store';
 
 const props = defineProps({
   chat: { type: Object, required: true },
@@ -33,6 +35,47 @@ const emit = defineEmits([
   'click',
   'contextmenu',
 ]);
+const quickLabels = ref([...(props.chat.labels || [])]);
+const quickSaving = ref(false);
+const quickError = ref('');
+const quickAccountLabels = useMapGetter('labels/getLabels');
+watch(
+  () => props.chat.labels,
+  next => {
+    quickLabels.value = [...(next || [])];
+  },
+  { deep: true }
+);
+const quickCatalogNotice = computed(() =>
+  quickLabels.value.includes('click_catalogo')
+);
+const saveQuickLabel = async e => {
+  const value = String(e.target.value || '');
+  e.target.value = '';
+  if (!value || quickSaving.value) return;
+  const pivot = value.indexOf(':');
+  const action = value.slice(0, pivot);
+  const label = value.slice(pivot + 1);
+  if (!label || !['add', 'remove'].includes(action)) return;
+  const next =
+    action === 'add'
+      ? [...new Set([...quickLabels.value, label])]
+      : quickLabels.value.filter(x => x !== label);
+  if (next.length === quickLabels.value.length) return;
+  quickSaving.value = true;
+  quickError.value = '';
+  try {
+    const response = await ConversationAPI.updateLabels(props.chat.id, next);
+    quickLabels.value = Array.isArray(response.data?.payload)
+      ? response.data.payload
+      : next;
+  } catch {
+    quickError.value = 'No se pudo guardar la etiqueta';
+  } finally {
+    quickSaving.value = false;
+  }
+};
+
 const CONVERSATION_FIRST_ORDER = {
   id: 'order-1 max-lg:w-auto',
   avatar: 'order-2',
@@ -59,7 +102,7 @@ const orderClass = key =>
   props.conversationFirst ? CONVERSATION_FIRST_ORDER[key] : undefined;
 
 const lastMessageInChat = computed(() => getLastMessage(props.chat));
-const showLabelsSection = computed(() => props.chat.labels?.length > 0);
+const showLabelsSection = computed(() => quickLabels.value.length > 0);
 
 const voiceCallData = computed(() => {
   const last = lastMessageInChat.value;
@@ -231,6 +274,43 @@ const selectedModel = computed({
     </div>
 
     <!-- RIGHT SECTION -->
+    <div class="flex items-center gap-1 flex-shrink-0" @click.stop>
+      <span
+        v-if="quickCatalogNotice"
+        :title="
+          chat.custom_attributes?.fecha_ultimo_click_catalogo ||
+          'Abrió el catálogo'
+        "
+        >🔔</span>
+      <select
+        :disabled="quickSaving"
+        aria-label="Agregar o quitar etiqueta de esta conversación"
+        title="Etiquetar conversación"
+        class="text-xs w-14 rounded border border-n-slate-5 bg-n-surface-1 text-n-slate-11"
+        @click.stop
+        @change.stop="saveQuickLabel"
+      >
+        <option value="">🏷</option>
+        <option
+          v-for="label in quickAccountLabels || []"
+          :key="'a' + label.id"
+          :value="'add:' + label.title"
+        >
+          + {{ label.title }}
+        </option>
+        <option
+          v-for="label in quickAccountLabels || []"
+          :key="'r' + label.id"
+          :value="'remove:' + label.title"
+        >
+          − {{ label.title }}
+        </option>
+      </select>
+      <span
+v-if="quickError" class="text-xs text-red-500"
+:title="quickError"
+        >!</span>
+    </div>
     <div
       class="flex items-center justify-end gap-1.5 flex-shrink-0"
       :class="{ 'max-lg:contents': conversationFirst }"
@@ -241,7 +321,7 @@ const selectedModel = computed({
         :class="orderClass('labels')"
       >
         <CardLabels
-          :labels="chat.labels"
+          :labels="quickLabels"
           disable-toggle
           class="my-0 [&>div]:justify-end justify-end"
         />

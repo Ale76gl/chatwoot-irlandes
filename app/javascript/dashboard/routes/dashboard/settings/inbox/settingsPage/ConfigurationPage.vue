@@ -75,8 +75,11 @@ export default {
     isWhatsAppAppSecretMissing() {
       return !this.inbox.provider_config?.app_secret;
     },
+    isManualSetupWhatsApp() {
+      return this.inbox.provider_config?.source === 'manual_setup_v2';
+    },
     showWhatsAppReconfigure() {
-      return this.isEmbeddedSignupWhatsApp;
+      return this.isEmbeddedSignupWhatsApp || this.isManualSetupWhatsApp;
     },
     isForwardingEnabled() {
       return !!this.inbox.forwarding_enabled;
@@ -456,6 +459,23 @@ export default {
           "
         >
           <woot-code :script="inbox.provider_config.webhook_verify_token" />
+        </SettingsFieldSection>
+        <SettingsFieldSection
+          v-if="isManualSetupWhatsApp"
+          :label="
+            $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_EMBEDDED_SIGNUP_TITLE')
+          "
+          :help-text="
+            $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_EMBEDDED_SIGNUP_DESCRIPTION')
+          "
+        >
+          <NextButton
+            :is-loading="isReconfiguring"
+            :disabled="isReconfiguring"
+            @click="reconfigureWhatsApp"
+          >
+            {{ $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_RECONFIGURE_BUTTON') }}
+          </NextButton>
         </SettingsFieldSection>
         <SettingsFieldSection
           :label="$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_SECTION_TITLE')"

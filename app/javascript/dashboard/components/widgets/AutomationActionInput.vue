@@ -8,6 +8,58 @@ import MultiSelect from 'dashboard/components-next/filter/inputs/MultiSelect.vue
 import NextInput from 'dashboard/components-next/input/Input.vue';
 
 const CONTACT_EMAIL_TOKEN = '{{contact.email}}';
+// Irlandes Kanban stage restrictions. Always intersect with account-defined options.
+const PIPELINE_STAGE_GROUPS = {
+  'WhatsApp Alejandro': [
+    'Sin clasificar',
+    'Lead entrante',
+    'Bienvenida',
+    'Catálogo',
+    'Precios y descuentos',
+    'Presupuesto',
+    'Cierre',
+    'Formulario Datos Alta',
+    'Cliente',
+    'Remarketing META',
+    'Pendiente de remarketing',
+    'Primer contacto',
+    'Segundo contacto',
+    'Respondió',
+    'Recuperado',
+  ],
+  'WhatsApp Julián': [
+    'Sin clasificar',
+    'Lead entrante',
+    'Bienvenida',
+    'Catálogo',
+    'Precios y descuentos',
+    'Presupuesto',
+    'Cierre',
+    'Formulario Datos Alta',
+    'Cliente',
+    'Remarketing META',
+    'Pendiente de remarketing',
+    'Primer contacto',
+    'Segundo contacto',
+    'Respondió',
+    'Recuperado',
+  ],
+  'RR. SS.': [
+    'Sin clasificar',
+    'Lead entrante',
+    'Bienvenida',
+    'Catálogo',
+    'Precios y descuentos',
+    'Presupuesto',
+    'Cierre',
+    'Cliente',
+    'Instagram DM',
+    'Instagram Comentarios',
+    'Facebook Messenger',
+    'Facebook Comentario',
+    'Remarketing META',
+  ],
+};
 
 export default {
   components: {
@@ -28,10 +80,10 @@ export default {
       type: Array,
       default: () => [],
     },
-    dropdownValues: {
-      type: Array,
-      default: () => [],
-    },
+    dropdownValues: { type: Array, default: () => [] },
+    pipelineOptions: { type: Array, default: () => [] },
+    stageOptions: { type: Array, default: () => [] },
+    customFieldOptions: { type: Array, default: () => [] },
     errorMessage: {
       type: String,
       default: '',
@@ -99,7 +151,50 @@ export default {
       }));
     },
     isVerticalLayout() {
-      return ['team_message', 'textarea', 'email'].includes(this.inputType);
+      return [
+        'team_message',
+        'textarea',
+        'email',
+        'pipeline_stage',
+        'first_message_mode',
+        'custom_field',
+      ].includes(this.inputType);
+    },
+    selectedPipeline() {
+      return Array.isArray(this.action_params)
+        ? this.action_params[0] || ''
+        : '';
+    },
+    selectedStage() {
+      return Array.isArray(this.action_params)
+        ? this.action_params[1] || ''
+        : '';
+    },
+    selectedCustomField() {
+      const [scope, key] = Array.isArray(this.action_params)
+        ? this.action_params
+        : [];
+      return (
+        this.customFieldOptions.find(
+          option => option.scope === scope && option.key === key
+        ) || null
+      );
+    },
+    customFieldId() {
+      const [scope, key] = Array.isArray(this.action_params)
+        ? this.action_params
+        : [];
+      return scope && key ? scope + ':' + key : '';
+    },
+    customFieldValue() {
+      return Array.isArray(this.action_params)
+        ? String(this.action_params[2] ?? '')
+        : '';
+    },
+    pipelineStageOptions() {
+      if (!this.selectedPipeline) return [];
+      const allowed = PIPELINE_STAGE_GROUPS[this.selectedPipeline] || [];
+      return this.stageOptions.filter(option => allowed.includes(option.id));
     },
     castMessageVmodel: {
       get() {
@@ -123,6 +218,27 @@ export default {
     onActionNameChange(value) {
       this.actionNameAsSelectModel = value;
       this.resetAction();
+    },
+    changeCustomField(event) {
+      const option = this.customFieldOptions.find(
+        x => x.scope + ':' + x.key === event.target.value
+      );
+      this.action_params = option ? [option.scope, option.key, ''] : [];
+    },
+    changeCustomValue(event) {
+      const [scope, key] = Array.isArray(this.action_params)
+        ? this.action_params
+        : [];
+      this.action_params = [scope, key, event.target.value];
+    },
+    changeFirstMessageMode(event) {
+      this.action_params = [event.target.value];
+    },
+    changePipeline(event) {
+      this.action_params = [event.target.value, ''];
+    },
+    changeStage(event) {
+      this.action_params = [this.selectedPipeline, event.target.value];
     },
     insertContactEmailToken() {
       const existingEmails = (this.castMessageVmodel || '')
@@ -191,6 +307,126 @@ export default {
           class="flex-shrink-0"
           @click="removeAction"
         />
+      </div>
+      <div
+        v-if="inputType === 'custom_field' && !isMacro"
+        class="grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
+      >
+        <label class="flex flex-col gap-1 text-sm">
+          <span>Campo personalizado</span>
+          <select
+            :value="customFieldId"
+            aria-label="Campo personalizado"
+            class="w-full rounded-lg border border-n-weak bg-n-alpha-1 px-3 py-2"
+            @change="changeCustomField"
+          >
+            <option value="">Seleccionar campo</option>
+            <option
+              v-for="option in customFieldOptions"
+              :key="option.scope + ':' + option.key"
+              :value="option.scope + ':' + option.key"
+            >
+              {{ option.name }} ({{
+                option.scope === 'conversation_attribute'
+                  ? 'Conversación'
+                  : 'Contacto'
+              }})
+            </option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1 text-sm">
+          <span>Valor a guardar</span>
+          <select
+            v-if="
+              selectedCustomField &&
+              selectedCustomField.options &&
+              selectedCustomField.options.length
+            "
+            :value="customFieldValue"
+            aria-label="Valor del campo"
+            class="w-full rounded-lg border border-n-weak bg-n-alpha-1 px-3 py-2"
+            @change="changeCustomValue"
+          >
+            <option value="">Seleccionar valor</option>
+            <option
+              v-for="option in selectedCustomField.options"
+              :key="option.id ?? option.value"
+              :value="option.id ?? option.value"
+            >
+              {{ option.name ?? option.label }}
+            </option>
+          </select>
+          <input
+            v-else
+            type="text"
+            :value="customFieldValue"
+            :disabled="!selectedCustomField"
+            maxlength="2000"
+            placeholder="Valor del campo"
+            aria-label="Valor del campo"
+            class="w-full rounded-lg border border-n-weak bg-n-alpha-1 px-3 py-2 disabled:opacity-50"
+            @input="changeCustomValue"
+          />
+        </label>
+      </div>
+      <div
+        v-if="inputType === 'pipeline_stage' && !isMacro"
+        class="grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
+      >
+        <label class="flex flex-col gap-1 text-sm">
+          <span>Pipeline</span>
+          <select
+            :value="selectedPipeline"
+            aria-label="Pipeline comercial"
+            class="w-full rounded-lg border border-n-weak bg-n-alpha-1 px-3 py-2"
+            @change="changePipeline"
+          >
+            <option value="">Seleccionar pipeline</option>
+            <option
+              v-for="pipeline in pipelineOptions"
+              :key="pipeline.id"
+              :value="pipeline.id"
+            >
+              {{ pipeline.name }}
+            </option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1 text-sm">
+          <span>Etapa</span>
+          <select
+            :value="selectedStage"
+            :disabled="!selectedPipeline"
+            aria-label="Etapa comercial"
+            class="w-full rounded-lg border border-n-weak bg-n-alpha-1 px-3 py-2 disabled:opacity-50"
+            @change="changeStage"
+          >
+            <option value="">Seleccionar etapa</option>
+            <option
+              v-for="stage in pipelineStageOptions"
+              :key="stage.id"
+              :value="stage.id"
+            >
+              {{ stage.name }}
+            </option>
+          </select>
+        </label>
+      </div>
+      <div v-if="inputType === 'first_message_mode' && !isMacro" class="w-full">
+        <label class="flex flex-col gap-1 text-sm">
+          <span>Cómo guardar el mensaje entrante</span>
+          <select
+            :value="Array.isArray(action_params) ? action_params[0] || '' : ''"
+            aria-label="Modo de guardado del mensaje entrante"
+            class="w-full rounded-lg border border-n-weak bg-n-alpha-1 px-3 py-2"
+            @change="changeFirstMessageMode"
+          >
+            <option value="">Seleccionar comportamiento</option>
+            <option value="if_empty">Guardar solo si está vacío</option>
+            <option value="overwrite">
+              Sobrescribir con el nuevo mensaje entrante
+            </option>
+          </select>
+        </label>
       </div>
       <div v-if="inputType === 'email'" class="flex items-center w-full gap-2">
         <NextInput

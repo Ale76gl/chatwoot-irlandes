@@ -33,7 +33,7 @@ const store = useStore();
 const route = useRoute();
 const conversationHeader = ref(null);
 const { width } = useElementSize(conversationHeader);
-const { isAWebWidgetInbox, isAnEmailChannel } = useInbox();
+const { isAWebWidgetInbox } = useInbox();
 
 const currentChat = computed(() => store.getters.getSelectedChat);
 const accountId = computed(() => store.getters.getCurrentAccountId);
@@ -68,14 +68,51 @@ const isHMACVerified = computed(() => {
   return chatMetadata.value.hmac_verified;
 });
 
-const mailSubject = computed(() => {
-  if (!isAnEmailChannel.value) return '';
-  return props.chat.additional_attributes?.mail_subject;
-});
-
 const currentContact = computed(() =>
   store.getters['contacts/getContact'](props.chat.meta.sender.id)
 );
+// Keep the header consistent with the Contact panel display, without editing saved data.
+const contactDisplayName = computed(() =>
+  String(
+    currentContact.value?.name || props.chat?.meta?.sender?.name || ''
+  ).replace(
+    /(^|[\s'-])([\p{L}])/gu,
+    (match, separator, letter) => separator + letter.toLocaleUpperCase('es-AR')
+  )
+);
+// Read the current pipeline and stage directly from the selected conversation.
+const commercialPipeline = computed(() =>
+  String(
+    currentChat.value?.custom_attributes?.pipeline_comercial ||
+      props.chat?.custom_attributes?.pipeline_comercial ||
+      ''
+  ).trim()
+);
+const commercialStage = computed(() =>
+  String(
+    currentChat.value?.custom_attributes?.etapa_comercial ||
+      props.chat?.custom_attributes?.etapa_comercial ||
+      ''
+  ).trim()
+);
+const conversationLabels = computed(() => {
+  const labels = currentChat.value?.labels || props.chat?.labels || [];
+  return Array.isArray(labels)
+    ? labels
+        .map(label =>
+          typeof label === 'string' ? label : label?.title || label?.name
+        )
+        .filter(Boolean)
+    : [];
+});
+const contactPhone = computed(() => {
+  const phone =
+    currentContact.value?.phone_number ||
+    props.chat?.meta?.sender?.phone_number ||
+    '';
+  const value = String(phone).trim();
+  return /^\+?[0-9\s().-]{7,25}$/.test(value) ? value : '';
+});
 
 const isSnoozed = computed(
   () => currentChat.value.status === wootConstants.STATUS_TYPE.SNOOZED
@@ -137,7 +174,7 @@ const copyConversationId = async () => {
           <span
             class="text-sm font-medium truncate leading-tight text-n-slate-12"
           >
-            {{ currentContact.name }}
+            {{ contactDisplayName }}
           </span>
           <fluent-icon
             v-if="!isHMACVerified"
@@ -149,30 +186,39 @@ const copyConversationId = async () => {
         </div>
 
         <div
-          class="flex items-center max-w-full gap-1 overflow-hidden text-xs conversation--header--actions text-n-slate-11 text-ellipsis whitespace-nowrap"
+          class="flex items-center gap-1 overflow-hidden text-xs conversation--header--actions text-n-slate-11 text-ellipsis whitespace-nowrap"
         >
           <button
             type="button"
-            class="truncate shrink-0 text-label-small text-n-slate-11 hover:text-n-slate-12 !p-0 cucursor-pointer"
+            class="truncate text-label-small text-n-slate-11 hover:text-n-slate-12 !p-0 cucursor-pointer"
             @click="copyConversationId"
           >
             {{ `#${chat.id}` }}
           </button>
           <span v-if="hasMultipleInboxes">•</span>
           <InboxName v-if="hasMultipleInboxes" :inbox="inbox" class="!mx-0" />
-          <span v-if="mailSubject">•</span>
           <span
-            v-if="mailSubject"
-            v-tooltip="mailSubject"
-            class="flex-1 min-w-16 truncate text-label-small text-n-slate-11"
+            v-if="contactPhone"
+            class="ms-3 text-xs font-semibold text-n-slate-11 truncate"
+            :title="contactPhone"
+            >{{ contactPhone }}</span>
+          <span
+            v-if="commercialStage"
+            class="ms-2 inline-flex items-center max-w-[230px] rounded-md border border-n-slate-5 bg-n-slate-2 px-2 py-0.5 text-xs font-medium text-n-slate-12 truncate"
+            :title="
+              [commercialPipeline, commercialStage].filter(Boolean).join(' · ')
+            "
           >
-            {{ mailSubject }}
+            {{ commercialStage }}
           </span>
-          <span v-if="isSnoozed">•</span>
           <span
-            v-if="isSnoozed"
-            class="min-w-0 truncate font-medium text-n-amber-10 shrink-0"
-          >
+            v-for="label in conversationLabels"
+            :key="label"
+            class="inline-flex shrink-0 rounded-md border border-n-slate-5 bg-n-slate-2 px-2 py-0.5 text-xs text-n-slate-11"
+            :title="`Etiqueta: ${label}`"
+            >{{ label }}</span>
+          <span v-if="isSnoozed">•</span>
+          <span v-if="isSnoozed" class="font-medium text-n-amber-10">
             {{ snoozedDisplayText }}
           </span>
         </div>

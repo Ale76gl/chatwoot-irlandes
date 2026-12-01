@@ -18,6 +18,7 @@ const props = defineProps({
   companyId: { type: [Number, String], default: '' },
   additionalAttributes: { type: Object, default: () => ({}) },
   phoneNumber: { type: String, default: '' },
+  labels: { type: Array, default: () => [] },
   thumbnail: { type: String, default: '' },
   availabilityStatus: { type: String, default: null },
   isExpanded: { type: Boolean, default: false },
@@ -194,6 +195,27 @@ const handleAvatarHover = isHovered => {
               size="xs"
               @click="onClickViewDetails"
             />
+          </div>
+          <div
+            v-if="labels.length"
+            class="flex flex-wrap items-center gap-1.5 mt-1.5"
+            aria-label="Etiquetas del contacto"
+          >
+            <span
+              v-for="(label, index) in labels.slice(0, 5)"
+              :key="`${label}-${index}`"
+              class="inline-flex max-w-40 items-center truncate rounded-md border border-n-weak bg-n-slate-3 px-2 py-0.5 text-xs font-medium text-n-slate-11 dark:bg-n-solid-3"
+              :title="label"
+            >
+              {{ label }}
+            </span>
+            <span
+              v-if="labels.length > 5"
+              class="text-xs text-n-slate-10"
+              :title="labels.slice(5).join(', ')"
+            >
+              +{{ labels.length - 5 }}
+            </span>
           </div>
         </div>
       </div>

@@ -146,6 +146,35 @@ export const validateConditions = conditions => {
  * @returns {string|null} An error message if validation fails, or null if validation passes.
  */
 const validateSingleAction = action => {
+  if (action.action_name === 'update_custom_field') {
+    const params = action.action_params;
+    return Array.isArray(params) &&
+      params.length === 3 &&
+      ['conversation_attribute', 'contact_attribute'].includes(params[0]) &&
+      typeof params[1] === 'string' &&
+      params[1].trim().length > 0 &&
+      typeof params[2] === 'string' &&
+      params[2].trim().length > 0 &&
+      params[2].length <= 2000
+      ? null
+      : ACTION_PARAMETERS_REQUIRED;
+  }
+  if (action.action_name === 'save_first_incoming_message') {
+    return Array.isArray(action.action_params) &&
+      action.action_params.length === 1 &&
+      ['if_empty', 'overwrite'].includes(action.action_params[0])
+      ? null
+      : ACTION_PARAMETERS_REQUIRED;
+  }
+  if (action.action_name === 'move_pipeline_stage') {
+    return Array.isArray(action.action_params) &&
+      action.action_params.length === 2 &&
+      action.action_params.every(
+        value => typeof value === 'string' && value.trim().length > 0
+      )
+      ? null
+      : ACTION_PARAMETERS_REQUIRED;
+  }
   const noParamActions = [
     'mute_conversation',
     'snooze_conversation',
