@@ -138,6 +138,11 @@ onMounted(() => {
       @close="closeContactPanel"
     />
     <ContactInfo :contact="contact" :channel-type="channelType" />
+    <!-- Sales controls stay visible above conversation details, regardless of
+         each agent's persisted draggable sidebar ordering. -->
+    <div class="px-3 pt-3 pb-2 border-b border-n-weak">
+      <ConversationAction :conversation-id="conversationId" sales-only />
+    </div>
     <div class="px-2 pb-8 list-group">
       <Draggable
         :list="conversationSidebarItems"
@@ -164,6 +169,7 @@ onMounted(() => {
               <ConversationAction
                 :conversation-id="conversationId"
                 :inbox-id="inboxId"
+                operational-only
               />
             </AccordionItem>
           </div>
