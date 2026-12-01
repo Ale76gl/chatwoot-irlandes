@@ -1,6 +1,35 @@
 require 'rails_helper'
 
 RSpec.describe Conversations::MessageWindowService do
+  describe 'batched last incoming message' do
+    let(:whatsapp_channel) { create(:channel_whatsapp, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false) }
+    let(:whatsapp_inbox) { create(:inbox, channel: whatsapp_channel, account: whatsapp_channel.account) }
+    let(:conversation) { create(:conversation, account: whatsapp_channel.account, inbox: whatsapp_inbox) }
+
+    it 'uses the preloaded message and avoids another incoming-message lookup' do
+      incoming = create(:message, account: conversation.account, inbox: conversation.inbox,
+                                   conversation: conversation, message_type: :incoming, created_at: 1.hour.ago)
+      conversation.instance_variable_set(:@index_preloaded_last_incoming_message, incoming)
+      expect(conversation).to receive(:last_incoming_message).and_call_original
+
+      expect(described_class.new(conversation).can_reply?).to be true
+    end
+
+    it 'treats a preloaded missing incoming message as outside the WhatsApp window' do
+      conversation.instance_variable_set(:@index_preloaded_last_incoming_message, nil)
+      expect(conversation).to receive(:last_incoming_message).and_call_original
+
+      expect(described_class.new(conversation).can_reply?).to be false
+    end
+
+    it 'preserves the original lookup when there is no preloader' do
+      create(:message, account: conversation.account, inbox: conversation.inbox,
+                       conversation: conversation, message_type: :incoming, created_at: 1.hour.ago)
+      expect(conversation.instance_variable_defined?(:@index_preloaded_last_incoming_message)).to be false
+      expect(described_class.new(conversation).can_reply?).to be true
+    end
+  end
+
   describe 'on API channels' do
     let!(:api_channel) { create(:channel_api, additional_attributes: {}) }
     let!(:api_channel_with_limit) { create(:channel_api, additional_attributes: { agent_reply_time_window: '12' }) }
