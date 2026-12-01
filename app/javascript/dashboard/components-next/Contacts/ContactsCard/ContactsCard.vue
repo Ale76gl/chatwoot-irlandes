@@ -199,7 +199,7 @@ const handleAvatarHover = isHovered => {
           <div
             v-if="labels.length"
             class="flex flex-wrap items-center gap-1.5 mt-1.5"
-            aria-label="Etiquetas del contacto"
+            :aria-label="$t('IRLANDES_UI.L_dbb3039cdab5')"
           >
             <span
               v-for="(label, index) in labels.slice(0, 5)"

@@ -117,15 +117,13 @@ const whatsappWindow = computed(() => {
   const parsed = Number(time);
   const label = isWhatsAppSimulation.value ? 'Simulación WhatsApp · ' : '';
   if (!Number.isFinite(parsed) || parsed <= 0) {
+    let detail = 'Ventana cerrada · Solo plantilla aprobada';
+    if (isWhatsAppSimulation.value) detail = 'Sin mensaje entrante registrado';
+    else if (currentChat.value.can_reply)
+      detail = 'Ventana: consultando último mensaje';
     return {
       state: currentChat.value.can_reply ? 'unknown' : 'closed',
-      text:
-        label +
-        (isWhatsAppSimulation.value
-          ? 'Sin mensaje entrante registrado'
-          : currentChat.value.can_reply
-            ? 'Ventana: consultando último mensaje'
-            : 'Ventana cerrada · Solo plantilla aprobada'),
+      text: label + detail,
     };
   }
   const expiry = parsed * 1000 + 24 * 60 * 60 * 1000;

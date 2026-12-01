@@ -17,12 +17,9 @@ const loading = ref(false);
 const search = ref('');
 const visibleMacros = computed(() =>
   (macros.value || []).filter(macro => {
-    const belongs =
-      selected.value === 'none'
-        ? !macro.irlandes_macro_group_id
-        : selected.value === 'all'
-          ? true
-          : Number(macro.irlandes_macro_group_id) === selected.value;
+    let belongs = Number(macro.irlandes_macro_group_id) === selected.value;
+    if (selected.value === 'none') belongs = !macro.irlandes_macro_group_id;
+    else if (selected.value === 'all') belongs = true;
     return (
       belongs &&
       (!search.value.trim() ||
@@ -78,8 +75,11 @@ watch(() => props.conversationId, close);
       aria-haspopup="menu"
       @click="toggle"
     >
-      <span aria-hidden="true">⚡</span> Macros
-      <span class="text-n-slate-10">⌄</span>
+      <span aria-hidden="true">{{ $t('IRLANDES_UI.L_af0c5dab01d8') }}</span>
+      {{ $t('IRLANDES_UI.L_866dcd98eca7') }}
+      <span class="text-n-slate-10">{{
+        $t('IRLANDES_UI.L_641b9bedb453')
+      }}</span>
     </button>
     <div
       v-if="open"
@@ -96,9 +96,11 @@ watch(() => props.conversationId, close);
             search = '';
           "
         >
-          ← Grupos
+          {{ $t('IRLANDES_UI.L_5a9894c83c30') }}
         </button>
-        <strong v-else class="text-sm">Grupos de macros</strong>
+        <strong v-else class="text-sm">{{
+          $t('IRLANDES_UI.L_e3439efa3427')
+        }}</strong>
         <strong v-if="selected !== null" class="truncate text-sm">
           {{
             selected === 'none'
@@ -110,15 +112,15 @@ watch(() => props.conversationId, close);
         </strong>
         <button
           type="button"
-          aria-label="Cerrar macros"
+          :aria-label="$t('IRLANDES_UI.L_98542cfd2d4e')"
           class="ml-auto text-n-slate-11 text-lg"
           @click="close"
         >
-          ×
+          {{ $t('IRLANDES_UI.L_8db71ed28b0f') }}
         </button>
       </div>
       <div v-if="loading" class="p-4 text-sm text-n-slate-11">
-        Cargando macros…
+        {{ $t('IRLANDES_UI.L_c5f7d202efae') }}
       </div>
       <Transition v-else name="irlandes-macro-slide" mode="out-in">
         <div
@@ -133,28 +135,34 @@ watch(() => props.conversationId, close);
             class="w-full px-3 py-2.5 flex items-center gap-2 rounded-lg text-sm text-left hover:bg-n-alpha-2"
             @click="selected = group.id"
           >
-            <span>📁</span><span class="flex-1 truncate">{{ group.name }}</span><span>›</span>
+            <span>{{ $t('IRLANDES_UI.L_a6dfb0dc0252') }}</span
+            ><span class="flex-1 truncate">{{ group.name }}</span
+            ><span>{{ $t('IRLANDES_UI.L_7bb37df5cb36') }}</span>
           </button>
           <button
             type="button"
             class="w-full px-3 py-2.5 flex items-center gap-2 rounded-lg text-sm text-left hover:bg-n-alpha-2"
             @click="selected = 'none'"
           >
-            <span>📂</span><span class="flex-1">Sin grupo</span><span>›</span>
+            <span>{{ $t('IRLANDES_UI.L_7e58c25287b3') }}</span
+            ><span class="flex-1">{{ $t('IRLANDES_UI.L_6d46f325f555') }}</span
+            ><span>{{ $t('IRLANDES_UI.L_7bb37df5cb36') }}</span>
           </button>
           <button
             type="button"
             class="w-full px-3 py-2.5 flex items-center gap-2 rounded-lg text-sm text-left hover:bg-n-alpha-2"
             @click="selected = 'all'"
           >
-            <span>⚡</span><span class="flex-1">Todas las macros</span><span>›</span>
+            <span>{{ $t('IRLANDES_UI.L_af0c5dab01d8') }}</span
+            ><span class="flex-1">{{ $t('IRLANDES_UI.L_4ec9ff43de27') }}</span
+            ><span>{{ $t('IRLANDES_UI.L_7bb37df5cb36') }}</span>
           </button>
         </div>
         <div v-else key="macros" class="p-2 min-h-0 flex flex-col">
           <input
             v-model="search"
             type="search"
-            placeholder="Buscar macro…"
+            :placeholder="$t('IRLANDES_UI.L_2bf0e59ac401')"
             class="w-full mb-1 rounded-md border border-n-weak bg-n-solid-1 p-2 text-sm"
           />
           <div class="overflow-y-auto max-h-[min(288px,calc(100dvh-200px))]">
@@ -165,10 +173,11 @@ watch(() => props.conversationId, close);
               class="w-full px-3 py-2.5 text-sm text-left flex gap-2 rounded-lg hover:bg-n-alpha-2"
               @click="choose(macro)"
             >
-              <span>⚡</span><span class="truncate">{{ macro.name }}</span>
+              <span>{{ $t('IRLANDES_UI.L_af0c5dab01d8') }}</span
+              ><span class="truncate">{{ macro.name }}</span>
             </button>
             <p v-if="!visibleMacros.length" class="text-sm text-n-slate-11 p-3">
-              No hay macros en este grupo.
+              {{ $t('IRLANDES_UI.L_0c074130bb7b') }}
             </p>
           </div>
         </div>

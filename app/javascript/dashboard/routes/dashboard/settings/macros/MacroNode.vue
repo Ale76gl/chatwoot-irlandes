@@ -147,43 +147,45 @@ const dropdownValues = () => {
         v-if="actionData.action_name === 'send_attachment'"
         class="block mt-3 text-sm text-n-slate-11"
       >
-        <span class="block mb-1 font-medium">Texto del adjunto (opcional)</span>
+        <span class="block mb-1 font-medium">{{
+          $t('IRLANDES_UI.L_51f03303c208')
+        }}</span>
         <div
           class="flex flex-wrap items-center gap-1 mb-2"
           role="toolbar"
-          aria-label="Formato del texto del adjunto"
+          :aria-label="$t('IRLANDES_UI.L_793cab131ec4')"
         >
           <button
             type="button"
-            title="Negrita (*texto*)"
-            aria-label="Negrita"
+            :title="$t('IRLANDES_UI.L_6e5c73160fe7')"
+            :aria-label="$t('IRLANDES_UI.L_bd4d2fd19387')"
             class="caption-format-btn font-bold"
             @click="wrapCaption('*')"
           >
-            B
+            {{ $t('IRLANDES_UI.L_df7e70e50215') }}
           </button>
           <button
             type="button"
-            title="Cursiva (_texto_)"
-            aria-label="Cursiva"
+            :title="$t('IRLANDES_UI.L_11fe17bb9ffe')"
+            :aria-label="$t('IRLANDES_UI.L_e110e424e492')"
             class="caption-format-btn italic"
             @click="wrapCaption('_')"
           >
-            I
+            {{ $t('IRLANDES_UI.L_a83dd0ccbffe') }}
           </button>
           <button
             type="button"
-            title="Tachado (~texto~)"
-            aria-label="Tachado"
+            :title="$t('IRLANDES_UI.L_bd832b4c058d')"
+            :aria-label="$t('IRLANDES_UI.L_543e2c0c0001')"
             class="caption-format-btn line-through"
             @click="wrapCaption('~')"
           >
-            S
+            {{ $t('IRLANDES_UI.L_8de0b3c47f11') }}
           </button>
           <button
             type="button"
-            title="Monoespaciado"
-            aria-label="Monoespaciado"
+            :title="$t('IRLANDES_UI.L_184680869c54')"
+            :aria-label="$t('IRLANDES_UI.L_184680869c54')"
             class="caption-format-btn font-mono"
             @click="wrapCaption('```')"
           >
@@ -192,27 +194,27 @@ const dropdownValues = () => {
           <span class="w-px h-5 bg-n-weak mx-1" aria-hidden="true" />
           <button
             type="button"
-            title="Lista con viñetas"
+            :title="$t('IRLANDES_UI.L_c2418ab9a89c')"
             class="caption-format-btn"
             @click="prefixCaptionLines('- ')"
           >
-            • Lista
+            {{ $t('IRLANDES_UI.L_9d1f44cac217') }}
           </button>
           <button
             type="button"
-            title="Lista numerada"
+            :title="$t('IRLANDES_UI.L_089e8d86c7f3')"
             class="caption-format-btn"
             @click="prefixCaptionLines('1. ')"
           >
-            1. Lista
+            {{ $t('IRLANDES_UI.L_d96064004810') }}
           </button>
           <button
             type="button"
-            title="Cita"
+            :title="$t('IRLANDES_UI.L_0b39477fc769')"
             class="caption-format-btn"
             @click="prefixCaptionLines('> ')"
           >
-            ❝ Cita
+            {{ $t('IRLANDES_UI.L_d26d8f0d7686') }}
           </button>
         </div>
         <textarea
@@ -224,8 +226,7 @@ const dropdownValues = () => {
           class="w-full p-2 text-sm rounded-md bg-n-background border border-n-weak text-n-slate-12 resize-y"
         />
         <span class="block mt-1 text-xs text-n-slate-10">
-          Seleccioná el texto y aplicá formato. Se enviará con el estilo de
-          WhatsApp. Para audio, usá otra acción Enviar mensaje.
+          {{ $t('IRLANDES_UI.L_6895a6dad0f9') }}
         </span>
       </div>
     </div>

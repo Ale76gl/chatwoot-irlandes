@@ -21,6 +21,7 @@ const props = defineProps({
   inbox: { type: Object, default: () => ({}) },
   selected: { type: Boolean, default: false },
   isActiveChat: { type: Boolean, default: false },
+  // eslint-disable-next-line vue/no-unused-properties -- Preserve the existing public prop for parent components.
   showAssignee: { type: Boolean, default: false },
   showInboxName: { type: Boolean, default: false },
   hideThumbnail: { type: Boolean, default: false },
@@ -260,7 +261,8 @@ watch(
             v-if="contactPhone"
             class="text-n-slate-11 text-xs font-semibold whitespace-nowrap truncate min-w-0"
             :title="contactPhone"
-            >{{ contactPhone }}</span>
+            >{{ contactPhone }}</span
+          >
         </div>
         <div
           class="flex items-baseline gap-2 flex-shrink-0"
@@ -326,7 +328,8 @@ watch(
               : deliveryStatus === 'failed'
                 ? '!'
                 : '✓✓'
-          }}</span>
+          }}</span
+        >
       </div>
       <p
         v-else
@@ -350,10 +353,11 @@ watch(
         <span
           class="ml-auto font-normal leading-3 text-[10px] text-n-slate-9"
           :title="'Creación: ' + creationDate"
-          >Creación: {{ creationDate }}</span>
+          >{{ $t('IRLANDES_UI.L_d8c1129d1935') }} {{ creationDate }}</span
+        >
         <span
           class="ml-auto font-normal leading-4 text-xxs"
-          title="Último mensaje"
+          :title="$t('IRLANDES_UI.L_75c1a72b0cf0')"
         >
           <TimeAgo
             :last-activity-timestamp="chat.timestamp"
@@ -371,16 +375,17 @@ watch(
               chat.custom_attributes?.fecha_ultimo_click_catalogo ||
               'Abrió el catálogo'
             "
-            >🔔</span>
+            >{{ $t('IRLANDES_UI.L_3ee9a9d6f044') }}</span
+          >
           <select
             :disabled="quickSaving"
-            aria-label="Agregar o quitar etiqueta"
-            title="Etiquetar conversación"
+            :aria-label="$t('IRLANDES_UI.L_cb09ac8bd644')"
+            :title="$t('IRLANDES_UI.L_923196dfb86d')"
             class="w-10 h-5 text-xs rounded border border-n-slate-5 bg-n-surface-1"
             @click.stop
             @change.stop="saveQuickLabel"
           >
-            <option value="">🏷</option>
+            <option value="">{{ $t('IRLANDES_UI.L_c11ff93bfe7d') }}</option>
             <option
               v-for="label in quickAccountLabels || []"
               :key="'a' + label.id"
@@ -396,10 +401,14 @@ watch(
               − {{ label.title }}
             </option>
           </select>
+          <!-- prettier-ignore -->
           <span
-v-if="quickError" class="text-red-500"
-:title="quickError"
-            >!</span>
+            v-if="quickError"
+            class="text-red-500"
+            :title="quickError"
+          >
+            !
+          </span>
         </div>
         <UnreadBadge
           v-if="hasUnread"
@@ -422,7 +431,8 @@ v-if="quickError" class="text-red-500"
           class="rounded-md px-1.5 py-0.5 text-[10px] font-semibold max-w-full truncate"
           :title="label.title"
           :style="coloredLabelStyle(label.color)"
-          >{{ label.title }}</span>
+          >{{ label.title }}</span
+        >
       </div>
     </div>
   </div>

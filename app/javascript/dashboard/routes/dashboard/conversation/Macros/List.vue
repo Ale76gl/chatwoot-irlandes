@@ -97,16 +97,16 @@ onMounted(() => {
       <Spinner class="size-5" />
     </div>
     <div v-if="macros.length" class="flex items-center gap-2 px-3 py-2">
-      <label for="irlandes-macro-pane-group"
-class="text-sm text-n-slate-11"
-        >Grupo</label>
+      <label for="irlandes-macro-pane-group" class="text-sm text-n-slate-11">{{
+        $t('IRLANDES_UI.L_399b037dab0f')
+      }}</label>
       <select
         id="irlandes-macro-pane-group"
         v-model="selectedGroupId"
         class="min-w-0 flex-1 rounded-md bg-n-solid-1 border border-n-weak p-2 text-sm text-n-slate-12"
       >
-        <option value="all">Todas las macros</option>
-        <option value="none">Sin grupo</option>
+        <option value="all">{{ $t('IRLANDES_UI.L_4ec9ff43de27') }}</option>
+        <option value="none">{{ $t('IRLANDES_UI.L_6d46f325f555') }}</option>
         <option
           v-for="group in macroGroups"
           :key="group.id"
@@ -148,7 +148,7 @@ class="text-sm text-n-slate-11"
         @execute="onExecuteMacro(macro)"
       />
       <p v-if="!filteredMacros.length" class="p-3 text-sm text-n-slate-11">
-        No hay macros en este grupo.
+        {{ $t('IRLANDES_UI.L_0c074130bb7b') }}
       </p>
     </div>
     <ConversationResolveAttributesModal

@@ -43,6 +43,12 @@ El despliegue directo del web causa arranque prolongado por procesos personaliza
 - Se trasladaron 55 adicionales que no cambian en upstream 4.20.2 o no existen en el upstream; todos quedaron restringidos a la rama de actualización.
 - Se fusionaron manualmente nuevas acciones comerciales, coexistencia WhatsApp en ajustes, accesos Kanban y ejecución de macros desde el editor.
 - La verificación sintáctica de 20 archivos Ruby portados aprobó bajo Ruby 3.4.13.
-- En 31 archivos de frontend se detectaron inicialmente 442 errores ESLint. Las correcciones automáticas los redujeron a 134, aún pendientes principalmente traducciones y algunas reglas de estilo/estructura.
+- En 31 archivos de frontend se detectaron inicialmente 442 errores ESLint. Tras integrar traducciones, refactorizar ternarios y formatear, el control local completo concluyó con **0 errores y 60 advertencias no bloqueantes**. Las 73 etiquetas se almacenaron en es/en para preservar el texto comercial actual; falta revisar su traducción editorial al inglés.
 - Una prueba de migraciones sobre base descartable con esquema upstream v4.19.1 aprobó en GitHub. **Aún falta migrar copia real y comprobar datos comerciales.**
 - Este commit sigue siendo una candidata **NO PUBLICABLE** hasta revisión de lint global, integración funcional e índices sobre la copia de producción.
+
+## Calidad final de la integración ampliada
+- La primera compilación 4.20.2 personalizada aprobó en GitHub, así como la compilación posterior que incorporó los 55 archivos recuperados de producción.
+- La prueba de migración del esquema oficial 4.19.1 a 4.20.2 aprobó en PostgreSQL descartable; no reemplaza migrar una copia de la base real ni pruebas de operación.
+- El workflow de compatibilidad ejecuta ESLint de los 31 componentes y RSpec de mensajes, macros, WhatsApp Cloud, acciones de automatización y bandeja.
+- La imagen compilada se usa solo como prueba; la publicación en producción requiere validación de los flujos y aprobaciones correspondientes.

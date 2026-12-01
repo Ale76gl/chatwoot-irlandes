@@ -138,6 +138,7 @@ export const createMessageHandler = onEmbeddedSignupData => {
 
     // Deliberately log metadata only. Never log auth codes, tokens, phone
     // numbers, WABA ids, or the raw payload.
+    // eslint-disable-next-line no-console -- Keep connection diagnostics visible.
     console.info('[WhatsApp Embedded Signup] Meta message received', {
       origin: event.origin,
       type: embeddedPayload?.type || data?.type || 'unknown',
@@ -159,6 +160,7 @@ export const initWhatsAppEmbeddedSignup = configId => {
         const hasCode = Boolean(response?.authResponse?.code);
 
         // Keep this diagnostic intentionally free of credentials.
+        // eslint-disable-next-line no-console -- Keep connection diagnostics visible.
         console.info('[WhatsApp Embedded Signup] FB.login completed', {
           status: response?.status || 'unknown',
           hasAuthResponse: Boolean(response?.authResponse),

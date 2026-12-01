@@ -281,16 +281,17 @@ const selectedModel = computed({
           chat.custom_attributes?.fecha_ultimo_click_catalogo ||
           'Abrió el catálogo'
         "
-        >🔔</span>
+        >{{ $t('IRLANDES_UI.L_3ee9a9d6f044') }}</span
+      >
       <select
         :disabled="quickSaving"
-        aria-label="Agregar o quitar etiqueta de esta conversación"
-        title="Etiquetar conversación"
+        :aria-label="$t('IRLANDES_UI.L_cd8c72270117')"
+        :title="$t('IRLANDES_UI.L_923196dfb86d')"
         class="text-xs w-14 rounded border border-n-slate-5 bg-n-surface-1 text-n-slate-11"
         @click.stop
         @change.stop="saveQuickLabel"
       >
-        <option value="">🏷</option>
+        <option value="">{{ $t('IRLANDES_UI.L_c11ff93bfe7d') }}</option>
         <option
           v-for="label in quickAccountLabels || []"
           :key="'a' + label.id"
@@ -306,10 +307,14 @@ const selectedModel = computed({
           − {{ label.title }}
         </option>
       </select>
+      <!-- prettier-ignore -->
       <span
-v-if="quickError" class="text-xs text-red-500"
-:title="quickError"
-        >!</span>
+        v-if="quickError"
+        class="text-xs text-red-500"
+        :title="quickError"
+      >
+        !
+      </span>
     </div>
     <div
       class="flex items-center justify-end gap-1.5 flex-shrink-0"

@@ -65,7 +65,7 @@ const socialPublication = computed(() => {
         playsinline
         preload="metadata"
         class="h-[78px] w-[118px] rounded object-contain"
-        aria-label="Video de la publicación original"
+        :aria-label="$t('IRLANDES_UI.L_ec7b2656e98b')"
       />
       <img
         v-else-if="socialPublication.url"
@@ -83,7 +83,9 @@ const socialPublication = computed(() => {
         class="flex flex-shrink-0 items-center text-n-blue-10 hover:text-n-blue-11"
       >
         <Icon icon="i-lucide-external-link" class="size-4" />
-        <span class="text-xs font-medium">Ver publicación</span>
+        <span class="text-xs font-medium">{{
+          $t('IRLANDES_UI.L_c42846a46976')
+        }}</span>
       </a>
     </div>
     <VoiceCallStatus

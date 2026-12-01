@@ -201,7 +201,8 @@ const copyConversationId = async () => {
             v-if="contactPhone"
             class="ms-3 text-xs font-semibold text-n-slate-11 truncate"
             :title="contactPhone"
-            >{{ contactPhone }}</span>
+            >{{ contactPhone }}</span
+          >
           <span
             v-if="commercialStage"
             class="ms-2 inline-flex items-center max-w-[230px] rounded-md border border-n-slate-5 bg-n-slate-2 px-2 py-0.5 text-xs font-medium text-n-slate-12 truncate"
@@ -216,7 +217,8 @@ const copyConversationId = async () => {
             :key="label"
             class="inline-flex shrink-0 rounded-md border border-n-slate-5 bg-n-slate-2 px-2 py-0.5 text-xs text-n-slate-11"
             :title="`Etiqueta: ${label}`"
-            >{{ label }}</span>
+            >{{ label }}</span
+          >
           <span v-if="isSnoozed">•</span>
           <span v-if="isSnoozed" class="font-medium text-n-amber-10">
             {{ snoozedDisplayText }}

@@ -327,16 +327,15 @@ const automationActionTypes = computed(() => {
     ? AUTOMATION_ACTION_TYPES
     : AUTOMATION_ACTION_TYPES.filter(({ key }) => key !== 'add_sla');
 
+  const commercialLabels = {
+    update_custom_field: 'Actualizar campo personalizado',
+    save_first_incoming_message: 'Guardar mensaje entrante en 1er mensaje',
+    move_pipeline_stage: 'Mover a pipeline y etapa',
+  };
   return actionTypes.map(action => ({
     ...action,
     label:
-      action.key === 'update_custom_field'
-        ? 'Actualizar campo personalizado'
-        : action.key === 'save_first_incoming_message'
-          ? 'Guardar mensaje entrante en 1er mensaje'
-          : action.key === 'move_pipeline_stage'
-            ? 'Mover a pipeline y etapa'
-            : t(`AUTOMATION.ACTIONS.${action.label}`),
+      commercialLabels[action.key] || t(`AUTOMATION.ACTIONS.${action.label}`),
     icon: getActionIcon(action.key),
   }));
 });

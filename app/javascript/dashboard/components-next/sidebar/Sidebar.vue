@@ -1110,7 +1110,7 @@ const menuItems = computed(() => {
         :class="{ 'items-center': isEffectivelyCollapsed }"
       >
         <!-- Irlandés: direct Kanban shortcuts. External links keep the current conversation open. -->
-        <li class="min-w-0" title="Kanban Comercial">
+        <li class="min-w-0" :title="$t('IRLANDES_UI.L_334d9514db1d')">
           <a
             href="https://kanbancrm.store-irlandes.com/campos/kanban"
             target="_blank"
@@ -1118,12 +1118,12 @@ const menuItems = computed(() => {
             class="flex h-9 items-center gap-2 px-2 py-1.5 rounded-lg text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12 min-w-0"
           >
             <span class="i-lucide-columns-3 size-4 shrink-0" />
-            <span v-if="!isEffectivelyCollapsed"
-class="text-sm truncate"
-              >Kanban Comercial</span>
+            <span v-if="!isEffectivelyCollapsed" class="text-sm truncate">{{
+              $t('IRLANDES_UI.L_334d9514db1d')
+            }}</span>
           </a>
         </li>
-        <li class="min-w-0" title="KanbanWoot">
+        <li class="min-w-0" :title="$t('IRLANDES_UI.L_700771ca5bb2')">
           <a
             href="https://kanbanwoot.store-irlandes.com/"
             target="_blank"
@@ -1131,9 +1131,9 @@ class="text-sm truncate"
             class="flex h-9 items-center gap-2 px-2 py-1.5 rounded-lg text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12 min-w-0"
           >
             <span class="i-lucide-layout-dashboard size-4 shrink-0" />
-            <span v-if="!isEffectivelyCollapsed"
-class="text-sm truncate"
-              >KanbanWoot</span>
+            <span v-if="!isEffectivelyCollapsed" class="text-sm truncate">{{
+              $t('IRLANDES_UI.L_700771ca5bb2')
+            }}</span>
           </a>
         </li>
         <SidebarGroup

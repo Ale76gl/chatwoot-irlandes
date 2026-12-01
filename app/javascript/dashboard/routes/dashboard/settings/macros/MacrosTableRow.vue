@@ -67,7 +67,7 @@ const editTooltip = computed(() =>
           class="max-w-44 rounded-md border border-n-weak bg-n-solid-1 text-n-slate-12 text-sm p-1.5"
           @change="$emit('changeGroup', $event.target.value)"
         >
-          <option value="">Sin grupo</option>
+          <option value="">{{ $t('IRLANDES_UI.L_6d46f325f555') }}</option>
           <option
             v-for="group in macroGroups"
             :key="group.id"

@@ -313,14 +313,14 @@ export default {
         class="grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
       >
         <label class="flex flex-col gap-1 text-sm">
-          <span>Campo personalizado</span>
+          <span>{{ $t('IRLANDES_UI.L_e55fc85c8250') }}</span>
           <select
             :value="customFieldId"
-            aria-label="Campo personalizado"
+            :aria-label="$t('IRLANDES_UI.L_e55fc85c8250')"
             class="w-full rounded-lg border border-n-weak bg-n-alpha-1 px-3 py-2"
             @change="changeCustomField"
           >
-            <option value="">Seleccionar campo</option>
+            <option value="">{{ $t('IRLANDES_UI.L_8c361e88b605') }}</option>
             <option
               v-for="option in customFieldOptions"
               :key="option.scope + ':' + option.key"
@@ -335,7 +335,7 @@ export default {
           </select>
         </label>
         <label class="flex flex-col gap-1 text-sm">
-          <span>Valor a guardar</span>
+          <span>{{ $t('IRLANDES_UI.L_547806a0827c') }}</span>
           <select
             v-if="
               selectedCustomField &&
@@ -343,11 +343,11 @@ export default {
               selectedCustomField.options.length
             "
             :value="customFieldValue"
-            aria-label="Valor del campo"
+            :aria-label="$t('IRLANDES_UI.L_fa541673012f')"
             class="w-full rounded-lg border border-n-weak bg-n-alpha-1 px-3 py-2"
             @change="changeCustomValue"
           >
-            <option value="">Seleccionar valor</option>
+            <option value="">{{ $t('IRLANDES_UI.L_e9804afaf1d8') }}</option>
             <option
               v-for="option in selectedCustomField.options"
               :key="option.id ?? option.value"
@@ -362,8 +362,8 @@ export default {
             :value="customFieldValue"
             :disabled="!selectedCustomField"
             maxlength="2000"
-            placeholder="Valor del campo"
-            aria-label="Valor del campo"
+            :placeholder="$t('IRLANDES_UI.L_fa541673012f')"
+            :aria-label="$t('IRLANDES_UI.L_fa541673012f')"
             class="w-full rounded-lg border border-n-weak bg-n-alpha-1 px-3 py-2 disabled:opacity-50"
             @input="changeCustomValue"
           />
@@ -374,14 +374,14 @@ export default {
         class="grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
       >
         <label class="flex flex-col gap-1 text-sm">
-          <span>Pipeline</span>
+          <span>{{ $t('IRLANDES_UI.L_37e1c775f452') }}</span>
           <select
             :value="selectedPipeline"
-            aria-label="Pipeline comercial"
+            :aria-label="$t('IRLANDES_UI.L_c16f34015e38')"
             class="w-full rounded-lg border border-n-weak bg-n-alpha-1 px-3 py-2"
             @change="changePipeline"
           >
-            <option value="">Seleccionar pipeline</option>
+            <option value="">{{ $t('IRLANDES_UI.L_7f3adbb63924') }}</option>
             <option
               v-for="pipeline in pipelineOptions"
               :key="pipeline.id"
@@ -392,15 +392,15 @@ export default {
           </select>
         </label>
         <label class="flex flex-col gap-1 text-sm">
-          <span>Etapa</span>
+          <span>{{ $t('IRLANDES_UI.L_a9d09b2d2c04') }}</span>
           <select
             :value="selectedStage"
             :disabled="!selectedPipeline"
-            aria-label="Etapa comercial"
+            :aria-label="$t('IRLANDES_UI.L_caf2015eedd6')"
             class="w-full rounded-lg border border-n-weak bg-n-alpha-1 px-3 py-2 disabled:opacity-50"
             @change="changeStage"
           >
-            <option value="">Seleccionar etapa</option>
+            <option value="">{{ $t('IRLANDES_UI.L_55b21d3dff69') }}</option>
             <option
               v-for="stage in pipelineStageOptions"
               :key="stage.id"
@@ -413,17 +413,19 @@ export default {
       </div>
       <div v-if="inputType === 'first_message_mode' && !isMacro" class="w-full">
         <label class="flex flex-col gap-1 text-sm">
-          <span>Cómo guardar el mensaje entrante</span>
+          <span>{{ $t('IRLANDES_UI.L_d63e7d386582') }}</span>
           <select
             :value="Array.isArray(action_params) ? action_params[0] || '' : ''"
-            aria-label="Modo de guardado del mensaje entrante"
+            :aria-label="$t('IRLANDES_UI.L_c3227b1cc62d')"
             class="w-full rounded-lg border border-n-weak bg-n-alpha-1 px-3 py-2"
             @change="changeFirstMessageMode"
           >
-            <option value="">Seleccionar comportamiento</option>
-            <option value="if_empty">Guardar solo si está vacío</option>
+            <option value="">{{ $t('IRLANDES_UI.L_96ea9b420d6d') }}</option>
+            <option value="if_empty">
+              {{ $t('IRLANDES_UI.L_b3d96f40f6e2') }}
+            </option>
             <option value="overwrite">
-              Sobrescribir con el nuevo mensaje entrante
+              {{ $t('IRLANDES_UI.L_4514d444bd58') }}
             </option>
           </select>
         </label>

@@ -81,13 +81,12 @@ export function useChannelIcon(inbox) {
   const channelIcon = computed(() => {
     const inboxDetails = resolveInbox(inbox);
     const type = inboxDetails.channel_type;
-    let icon =
-      simulatedBrandIcon(inboxDetails) ||
-      (isInstagramCommentInbox(inboxDetails)
-        ? 'i-woot-instagram'
-        : isFacebookCommentInbox(inboxDetails)
-          ? 'i-logos-facebook'
-          : channelTypeIconMap[type]);
+    let icon = simulatedBrandIcon(inboxDetails);
+    if (!icon) {
+      if (isInstagramCommentInbox(inboxDetails)) icon = 'i-woot-instagram';
+      else if (isFacebookCommentInbox(inboxDetails)) icon = 'i-logos-facebook';
+      else icon = channelTypeIconMap[type];
+    }
 
     if (type === INBOX_TYPES.EMAIL && inboxDetails.provider) {
       if (Object.keys(providerIconMap).includes(inboxDetails.provider)) {
@@ -118,13 +117,13 @@ export function useChannelBrandIcon(inbox) {
   return computed(() => {
     const inboxDetails = resolveInbox(inbox);
     const type = inboxDetails.channel_type;
-    let icon =
-      simulatedBrandIcon(inboxDetails) ||
-      (isInstagramCommentInbox(inboxDetails)
-        ? 'i-woot-instagram-color'
-        : isFacebookCommentInbox(inboxDetails)
-          ? 'i-logos-facebook'
-          : channelTypeBrandIconMap[type]);
+    let icon = simulatedBrandIcon(inboxDetails);
+    if (!icon) {
+      if (isInstagramCommentInbox(inboxDetails))
+        icon = 'i-woot-instagram-color';
+      else if (isFacebookCommentInbox(inboxDetails)) icon = 'i-logos-facebook';
+      else icon = channelTypeBrandIconMap[type];
+    }
 
     if (type === INBOX_TYPES.EMAIL && inboxDetails.provider) {
       if (Object.keys(providerBrandIconMap).includes(inboxDetails.provider)) {

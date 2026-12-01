@@ -200,19 +200,19 @@ export default {
         type="button"
         class="irlandes-link-datos"
         :disabled="disabled || !conversationId"
-        title="Copiar enlace de datos de envío para esta conversación"
+        :title="$t('IRLANDES_UI.L_045f5e801706')"
         @click="copyShippingLink"
       >
-        Link Datos envío
+        {{ $t('IRLANDES_UI.L_b70058b785f6') }}
       </button>
       <button
         v-if="conversationId"
         type="button"
         class="irlandes-link-datos"
         disabled
-        title="Link datos Comerciales: formulario pendiente de definir"
+        :title="$t('IRLANDES_UI.L_7ac9e9f300f3')"
       >
-        Link datos Comerciales
+        {{ $t('IRLANDES_UI.L_6f3f0e1f650d') }}
       </button>
       <span
         v-if="shippingLinkNotice"

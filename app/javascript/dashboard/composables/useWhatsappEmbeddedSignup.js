@@ -55,6 +55,7 @@ export function useWhatsappEmbeddedSignup() {
       };
 
       const rejectIncompleteSignup = () => {
+        // eslint-disable-next-line no-console -- Keep connection diagnostics visible.
         console.warn('[WhatsApp Embedded Signup] Incomplete completion', {
           hasAuthCode: Boolean(authCode),
           hasBusinessData: Boolean(businessData),
@@ -84,6 +85,7 @@ export function useWhatsappEmbeddedSignup() {
       // Both the auth code and the business data arrive asynchronously and in
       // no fixed order; only resolve once we're holding both.
       const resolveIfReady = () => {
+        // eslint-disable-next-line no-console -- Keep connection diagnostics visible.
         console.info('[WhatsApp Embedded Signup] Completion state', {
           hasAuthCode: Boolean(authCode),
           hasBusinessData: Boolean(businessData),
@@ -107,6 +109,7 @@ export function useWhatsappEmbeddedSignup() {
       messageHandler = createMessageHandler(data => {
         const result = classifySignupEvent(data);
 
+        // eslint-disable-next-line no-console -- Keep connection diagnostics visible.
         console.info('[WhatsApp Embedded Signup] Classified Meta event', {
           result: result.type,
           event: data?.event || 'unknown',
@@ -146,6 +149,7 @@ export function useWhatsappEmbeddedSignup() {
 
       (async () => {
         try {
+          // eslint-disable-next-line no-console -- Keep connection diagnostics visible.
           console.info('[WhatsApp Embedded Signup] Initializing Meta SDK', {
             hasAppId: Boolean(window.chatwootConfig?.whatsappAppId),
             hasConfigurationId: Boolean(

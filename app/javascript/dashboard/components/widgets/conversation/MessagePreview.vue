@@ -75,16 +75,18 @@ export default {
       />
       <span
         v-else-if="irlandesDirection && messageByAgent"
-        title="Mensaje saliente"
-        aria-label="Mensaje saliente"
+        :title="$t('IRLANDES_UI.L_2eea9ea34e56')"
+        :aria-label="$t('IRLANDES_UI.L_2eea9ea34e56')"
         class="inline-block align-middle font-bold text-green-600 me-1"
-        >↗</span>
+        >{{ $t('IRLANDES_UI.L_ca29edb4680a') }}</span
+      >
       <span
         v-else-if="irlandesDirection && !isMessageAnActivity"
-        title="Mensaje entrante"
-        aria-label="Mensaje entrante"
+        :title="$t('IRLANDES_UI.L_419cc6f27fcd')"
+        :aria-label="$t('IRLANDES_UI.L_419cc6f27fcd')"
         class="inline-block align-middle font-bold text-red-600 me-1"
-        >↙</span>
+        >{{ $t('IRLANDES_UI.L_20f66f1b6dcf') }}</span
+      >
       <fluent-icon
         v-else-if="messageByAgent"
         size="16"

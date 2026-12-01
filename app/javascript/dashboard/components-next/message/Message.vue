@@ -716,7 +716,7 @@ provideMessageContext({
             class="flex max-w-[280px] flex-col gap-1 rounded-md border border-n-weak p-2"
           >
             <span class="text-xs font-medium text-n-slate-11">
-              Publicación original ·
+              {{ $t('IRLANDES_UI.L_53b06808528b') }}
               {{
                 socialPublication.provider === 'instagram'
                   ? 'Instagram'
@@ -731,7 +731,7 @@ provideMessageContext({
               playsinline
               preload="metadata"
               class="max-h-[240px] w-full rounded object-contain"
-              aria-label="Video de la publicación original"
+              :aria-label="$t('IRLANDES_UI.L_ec7b2656e98b')"
             />
             <img
               v-else-if="socialPublication.mediaUrl"
@@ -755,8 +755,10 @@ provideMessageContext({
             class="inline-flex items-center gap-1 text-xs text-n-blue-11 hover:underline"
             @click.stop
           >
-            Ver publicación original
-            <span aria-hidden="true">↗</span>
+            {{ $t('IRLANDES_UI.L_57011079c72c') }}
+            <span aria-hidden="true">{{
+              $t('IRLANDES_UI.L_ca29edb4680a')
+            }}</span>
           </a>
         </div>
       </div>
