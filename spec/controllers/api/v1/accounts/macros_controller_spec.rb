@@ -343,6 +343,15 @@ RSpec.describe 'Api::V1::Accounts::MacrosController', type: :request do
       expect(macro.files.blobs.pluck(:id)).to contain_exactly(blob.id, new_blob.id)
     end
 
+    it 'keeps the caption after an existing attachment and a signed upload' do
+      put "/api/v1/accounts/#{account.id}/macros/#{macro.id}",
+          params: { actions: [{ action_name: 'send_attachment', action_params: [blob.id, new_blob.signed_id, 'Foto y texto'] }] },
+          headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(macro.reload.actions.first['action_params']).to eq([blob.id, new_blob.id, 'Foto y texto'])
+    end
+
     it 'rejects attachment actions without any file ids' do
       put "/api/v1/accounts/#{account.id}/macros/#{macro.id}",
           params: { actions: [{ action_name: 'send_attachment', action_params: [] }] },

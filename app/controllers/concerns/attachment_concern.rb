@@ -20,16 +20,29 @@ module AttachmentConcern
   private
 
   def process_attachment_action(action, record, blobs)
-    blob_id = action[:action_params].first
-    blob = ActiveStorage::Blob.find_signed(blob_id.to_s)
+    params = action[:action_params]
+    return nil unless params.is_a?(Array) && params.any?
 
-    caption = action[:action_params].is_a?(Array) ? action[:action_params][1] : nil
-    return nil unless caption.nil? || (caption.is_a?(String) && caption.length <= 1024)
+    normalized_ids = []
+    caption = nil
+    params.each_with_index do |value, index|
+      blob = ActiveStorage::Blob.find_signed(value.to_s) if value.is_a?(String)
+      if blob
+        normalized_ids << blob.id
+        blobs << blob unless blob_already_attached?(record, blob.id)
+      elsif blob_already_attached?(record, value)
+        normalized_ids << value.to_i
+      elsif index == params.length - 1 && value.is_a?(String) && normalized_ids.any? && value.length <= 1024 &&
+            !value.match?(/\A\d+\z/) && !value.match?(/\AeyJ[A-Za-z0-9_-]+--[a-f0-9]+\z/)
+        caption = value
+      else
+        return nil
+      end
+    end
 
-    return action.merge(action_params: [blob.id, caption].compact).tap { blobs << blob } if blob.present?
-    return action if blob_already_attached?(record, blob_id)
+    return nil if normalized_ids.empty?
 
-    nil
+    action.merge(action_params: normalized_ids.uniq + [caption].compact)
   end
 
   def blob_already_attached?(record, blob_id)

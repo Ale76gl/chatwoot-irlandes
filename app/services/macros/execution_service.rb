@@ -61,14 +61,13 @@ class Macros::ExecutionService < ActionService
 
     return unless @macro.files.attached?
 
-    # Exclude the optional text from the list of ActiveStorage IDs.
-    blobs = @macro.files.blobs.where(id: Array(blob_ids).first)
-
+    # File IDs are stored first, with an optional caption at the end.
+    values = Array(blob_ids)
+    requested_ids = values.select { |value| value.is_a?(Integer) || value.to_s.match?(/\A\d+\z/) }.map(&:to_i)
+    blobs = @macro.files.blobs.where(id: requested_ids)
     return if blobs.blank?
 
-    # Macro attachment actions accept [blob_id, optional_caption].
-    # A caption is sent with the media in the same Chatwoot message.
-    caption = blob_ids.is_a?(Array) ? blob_ids[1] : nil
+    caption = values.last if values.last.is_a?(String) && !values.last.match?(/\A\d+\z/)
     caption = interpolate_conversation_variables(caption.to_s.strip) if caption.is_a?(String)
     caption = nil unless caption.is_a?(String) && caption.present?
     params = { content: caption, private: false, attachments: blobs }

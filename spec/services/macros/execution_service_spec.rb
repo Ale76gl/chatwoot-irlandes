@@ -157,6 +157,23 @@ RSpec.describe Macros::ExecutionService, type: :service do
         expect(message.attachments).to be_present
       end
 
+      it 'sends multiple authorized attachments with their caption' do
+        second_blob = ActiveStorage::Blob.create_and_upload!(
+          io: Rails.root.join('spec/assets/avatar.png').open,
+          filename: 'second.png', content_type: 'image/png'
+        )
+        macro.files.attach(second_blob)
+        own_ids = macro.files.blobs.pluck(:id)
+
+        expect do
+          service.send(:send_attachment, own_ids + ['Fotos disponibles'])
+        end.to change(Message, :count).by(1)
+
+        message = Message.last
+        expect(message.content).to eq('Fotos disponibles')
+        expect(message.attachments.map { |attachment| attachment.file.blob_id }).to match_array(own_ids)
+      end
+
       it 'only sends macro files when stored actions also reference another account attachment' do
         foreign_message = create(:message, :with_attachment)
         foreign_blob = foreign_message.attachments.first.file.blob
