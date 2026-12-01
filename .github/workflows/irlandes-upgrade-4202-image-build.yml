@@ -1,0 +1,28 @@
+name: Irlandes Chatwoot 4.20.2 image build
+on:
+  push:
+    branches:
+      - upgrade/irlandes-v4.20.2-20261201
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-amd64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Compile full production image, without publishing
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          push: false
+          load: false
+          tags: irlandes/chatwoot:4.20.2-upgrade-check
+          cache-from: type=gha,scope=irlandes-chatwoot-4202
+          cache-to: type=gha,mode=max,scope=irlandes-chatwoot-4202,ignore-error=true
