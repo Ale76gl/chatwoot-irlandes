@@ -118,6 +118,10 @@ class AutomationRules::ConditionsFilterService < FilterService
     attribute_key = query_hash['attribute_key']
     query_operator = query_hash['query_operator']
 
+    if attribute_key == 'message_origin'
+      return " (#{Messages::Origin::EXPRESSION}) #{filter_operation(query_hash, current_index)} #{query_operator} "
+    end
+
     attribute_key = 'processed_message_content' if attribute_key == 'content'
     attribute_key = 'private' if attribute_key == 'private_note'
 
@@ -156,7 +160,7 @@ class AutomationRules::ConditionsFilterService < FilterService
       return assignee_presence_filter(table_name, query_hash)
     end
 
-    return " #{tag_filter_query(query_hash, current_index)} " if attribute_key == 'labels'
+    return label_query_string(query_hash, current_index) if attribute_key == 'labels'
 
     filter_operator_value = filter_operation(query_hash, current_index)
 
@@ -192,6 +196,23 @@ class AutomationRules::ConditionsFilterService < FilterService
     records = perform_attribute_changed_filter(records) if @attribute_changed_query_filter.any?
 
     records.any?
+  end
+
+  def label_query_string(query_hash, current_index)
+    external = @rule.conditions.any? do |condition|
+      condition['attribute_key'] == 'message_origin' && condition['filter_operator'] == 'equal_to' &&
+        Array(condition['values']).include?('whatsapp_external')
+    end
+    return " #{tag_filter_query(query_hash, current_index)} " unless external && query_hash[:filter_operator] == 'not_equal_to'
+
+    conversation_excluded = tag_filter_query(query_hash.merge(query_operator: nil), current_index)
+    <<~SQL.squish
+      (#{conversation_excluded} AND NOT EXISTS (
+        SELECT 1 FROM taggings JOIN tags ON tags.id = taggings.tag_id
+        WHERE taggings.taggable_id = contacts.id AND taggings.taggable_type = 'Contact'
+          AND tags.name IN (:value_#{current_index})
+      )) #{query_hash[:query_operator]}
+    SQL
   end
 
   def filter_config

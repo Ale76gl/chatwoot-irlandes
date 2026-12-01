@@ -24,6 +24,10 @@ export default {
       type: Boolean,
       default: false,
     },
+    macroGroups: {
+      type: Array,
+      default: () => [],
+    },
   },
   emits: ['submit'],
   setup() {
@@ -80,6 +84,9 @@ export default {
     updateVisibility(value) {
       this.macro.visibility = value;
     },
+    updateGroup(value) {
+      this.macro.irlandes_macro_group_id = value;
+    },
     appendNode() {
       this.macro.actions.push({
         action_name: 'assign_team',
@@ -135,10 +142,13 @@ export default {
       <MacroProperties
         :macro-name="macro.name"
         :macro-visibility="macro.visibility"
+        :macro-group-id="macro.irlandes_macro_group_id"
+        :macro-groups="macroGroups"
         :can-manage-public-macros="canManagePublicMacros"
         :read-only="readOnly"
         @update:name="updateName"
         @update:visibility="updateVisibility"
+        @update:group="updateGroup"
         @submit="submit"
       />
     </div>

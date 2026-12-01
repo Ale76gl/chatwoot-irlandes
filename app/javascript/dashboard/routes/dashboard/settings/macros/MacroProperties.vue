@@ -17,6 +17,14 @@ export default {
       type: String,
       default: 'global',
     },
+    macroGroupId: {
+      type: [Number, String],
+      default: null,
+    },
+    macroGroups: {
+      type: Array,
+      default: () => [],
+    },
     canManagePublicMacros: {
       type: Boolean,
       default: true,
@@ -26,7 +34,7 @@ export default {
       default: false,
     },
   },
-  emits: ['update:name', 'update:visibility', 'submit'],
+  emits: ['update:name', 'update:visibility', 'update:group', 'submit'],
   computed: {
     isPublicVisibilityDisabled() {
       return !this.canManagePublicMacros;
@@ -148,6 +156,15 @@ export default {
           {{ $t('MACROS.ORDER_INFO') }}
         </p>
       </div>
+    </div>
+    <div class="mt-4">
+      <label for="irlandes-macro-editor-group" class="block text-sm font-medium text-n-slate-12 mb-2">Grupo de la macro</label>
+      <select id="irlandes-macro-editor-group" :value="macroGroupId || ''" :disabled="readOnly"
+        class="w-full rounded-md border border-n-weak bg-n-solid-1 text-n-slate-12 p-2 text-sm"
+        @change="$emit('update:group', $event.target.value ? Number($event.target.value) : null)">
+        <option value="">Sin grupo</option>
+        <option v-for="group in macroGroups" :key="group.id" :value="group.id">{{ group.name }}</option>
+      </select>
     </div>
     <div class="mt-4 w-full">
       <NextButton

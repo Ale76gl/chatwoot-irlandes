@@ -7,8 +7,12 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
 
   def create
     user = Current.user || @resource
-    mb = Messages::MessageBuilder.new(user, @conversation, params)
-    @message = mb.perform
+    api = authenticate_by_access_token?
+    delivery = Messages::CatalogDelivery.new(@conversation, params, api: api)
+    @message = delivery.perform { Messages::MessageBuilder.new(user, @conversation, params, api: api).perform }
+    response.set_header('X-Irlandes-Catalog-Deduplicated', 'true') if delivery.deduplicated
+  rescue Messages::CatalogDelivery::StaleCycle
+    render json: { error: 'stale_catalog_cycle' }, status: :conflict
   rescue StandardError => e
     render_could_not_create_error(e.message)
   end

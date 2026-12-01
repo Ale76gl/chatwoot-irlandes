@@ -37,9 +37,13 @@ json.id conversation.display_id
 # but add an id tiebreaker: without it, same-second siblings (e.g. the input_csat survey
 # created alongside activity messages during an auto-resolve burst) could resolve to a
 # lower-id activity, and backward pagination would then never load the higher-id survey.
-last_message = conversation.messages.where(account_id: conversation.account_id)
-                           .includes([{ attachments: [{ file_attachment: [:blob] }] }])
-                           .reorder(created_at: :desc, id: :desc).first
+last_message = if local_assigns.key?(:index_message_summary)
+                 index_message_summary[:last_message]
+               else
+                 conversation.messages.where(account_id: conversation.account_id)
+                             .includes([{ attachments: [{ file_attachment: [:blob] }] }])
+                             .reorder(created_at: :desc, id: :desc).first
+               end
 if last_message.blank?
   json.messages []
 else
@@ -52,7 +56,18 @@ json.additional_attributes conversation.additional_attributes
 json.agent_last_seen_at conversation.agent_last_seen_at.to_i
 json.assignee_last_seen_at conversation.assignee_last_seen_at.to_i
 json.can_reply conversation.can_reply?
-json.anonymous_caller conversation.contact_inbox.anonymous_caller?
+# The customer incoming message, not an outgoing message, governs the WhatsApp service window.
+if conversation.inbox.channel_type == 'Channel::Whatsapp' ||
+   (conversation.inbox.channel_type == 'Channel::Api' && [5, 6].include?(conversation.inbox_id) && conversation.account_id == 1)
+  json.last_incoming_message_at conversation.last_incoming_message&.created_at&.to_i
+end
+# Production compatibility: original contact-info action remains disabled until separately tested.
+json.contact_info_request do
+  json.available false
+  json.reason nil
+  json.delivery_mode nil
+end
+json.anonymous_caller conversation.contact_inbox&.anonymous_caller?
 json.contact_last_seen_at conversation.contact_last_seen_at.to_i
 json.custom_attributes conversation.custom_attributes
 json.inbox_id conversation.inbox_id
@@ -64,8 +79,13 @@ json.created_at conversation.created_at.to_i
 json.updated_at conversation.updated_at.to_f
 json.timestamp conversation.last_activity_at.to_i
 json.first_reply_created_at conversation.first_reply_created_at.to_i
-json.unread_count conversation.unread_incoming_messages.count
-json.last_non_activity_message conversation.messages.where(account_id: conversation.account_id).non_activity_messages.first.try(:push_event_data)
+if local_assigns.key?(:index_message_summary)
+  json.unread_count index_message_summary[:unread_count]
+  json.last_non_activity_message index_message_summary[:last_non_activity_message]&.push_event_data
+else
+  json.unread_count conversation.unread_incoming_messages.count
+  json.last_non_activity_message conversation.messages.where(account_id: conversation.account_id).non_activity_messages.first.try(:push_event_data)
+end
 json.last_activity_at conversation.last_activity_at.to_i
 json.last_message_at conversation.last_message_at&.to_f
 json.priority conversation.priority

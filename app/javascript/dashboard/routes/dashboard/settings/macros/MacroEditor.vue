@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, provide } from 'vue';
+import { ref, computed, watch, provide, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
@@ -23,6 +23,14 @@ const { getMacroDropdownValues } = useMacros();
 const { isAdmin } = useAdmin();
 
 const macro = ref(null);
+const macroGroups = ref([]);
+onMounted(async () => {
+  try {
+    const accountId = route.params.accountId;
+    const { data } = await window.axios.get(`/api/v1/accounts/${accountId}/irlandes_macro_groups`);
+    macroGroups.value = data.payload || [];
+  } catch { useAlert('No se pudieron cargar los grupos de macros'); }
+});
 const mode = ref('CREATE');
 
 const macroActionTypes = computed(() => {
@@ -97,6 +105,7 @@ const initNewMacro = () => {
       },
     ],
     visibility: isAdmin.value ? 'global' : 'personal',
+    irlandes_macro_group_id: null,
   };
 };
 
@@ -142,6 +151,7 @@ const saveMacro = async macroData => {
     <MacroForm
       v-if="macro && !uiFlags.isFetchingItem"
       :macro-data="macro"
+      :macro-groups="macroGroups"
       :can-manage-public-macros="isAdmin"
       :read-only="isPublicMacroReadOnly"
       @update:macro-data="macro = $event"

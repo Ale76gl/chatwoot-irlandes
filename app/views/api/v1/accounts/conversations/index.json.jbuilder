@@ -9,7 +9,8 @@ json.data do
     json.array! @conversations do |conversation|
       json.partial! 'api/v1/conversations/partials/conversation',
                     formats: [:json],
-                    conversation: conversation
+                    conversation: conversation,
+                    index_message_summary: @conversation_index_messages.fetch(conversation.id)
     end
   end
 end

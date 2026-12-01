@@ -25,6 +25,8 @@ class Macro < ApplicationRecord
   belongs_to :updated_by,
              class_name: :User, optional: true
   has_many_attached :files
+  belongs_to :irlandes_macro_group, optional: true
+  validate :irlandes_macro_group_account_matches
 
   enum :visibility, { personal: 0, global: 1 }
 
@@ -60,6 +62,14 @@ class Macro < ApplicationRecord
         blob_id: file.blob_id,
         filename: file.filename.to_s
       }
+    end
+  end
+
+  def irlandes_macro_group_account_matches
+    return if irlandes_macro_group_id.blank?
+
+    unless irlandes_macro_group&.account_id == account_id
+      errors.add(:irlandes_macro_group, 'debe pertenecer a esta cuenta')
     end
   end
 

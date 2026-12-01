@@ -5,7 +5,8 @@ class Messages::MessageBuilder
 
   attr_reader :message
 
-  def initialize(user, conversation, params)
+  def initialize(user, conversation, params, api: nil)
+    @api = api
     @params = params
     @private = ActiveModel::Type::Boolean.new.cast(params[:private]) || false
     @conversation = conversation
@@ -13,6 +14,7 @@ class Messages::MessageBuilder
     @account = conversation.account
     @message_type = params[:message_type] || 'outgoing'
     @attachments = params[:attachments]
+    @remote_attachment_url = params[:remote_attachment_url]
     @is_voice_message = ActiveModel::Type::Boolean.new.cast(params[:is_voice_message])
     @automation_rule = content_attributes&.dig(:automation_rule_id)
     return unless params.instance_of?(ActionController::Parameters)
@@ -48,16 +50,41 @@ class Messages::MessageBuilder
     {}
   end
 
-  def process_attachments
-    (Array(@attachments) + forwarded_attachments).each do |uploaded_attachment|
-      attachment = @message.attachments.build(
-        account_id: @message.account_id,
-        file: uploaded_attachment
-      )
+  def attributed_content
+    attributes = content_attributes.stringify_keys.except('external_echo', 'irlandes_message_origin')
+    attributes['irlandes_message_origin'] = Messages::Origin.from_request(api: @api, attributes: attributes) unless @api.nil?
+    attributes
+  end
 
-      attachment.file_type = attachment_file_type(uploaded_attachment)
-      tag_voice_message(attachment)
+  def process_attachments
+    all_attachments = Array(@attachments) + forwarded_attachments
+    if all_attachments.present?
+      all_attachments.each do |uploaded_attachment|
+        attachment = @message.attachments.build(
+          account_id: @message.account_id,
+          file: uploaded_attachment
+        )
+        attachment.file_type = attachment_file_type(uploaded_attachment)
+        tag_voice_message(attachment)
+      end
+      return
     end
+
+    return if @remote_attachment_url.blank?
+
+    uri = URI.parse(@remote_attachment_url.to_s)
+    allowed_hosts = %w[store-irlandes.com www.store-irlandes.com]
+    raise StandardError, 'Remote attachment host not allowed' unless uri.is_a?(URI::HTTPS) && allowed_hosts.include?(uri.host)
+
+    uploaded_attachment = Down.download(uri.to_s)
+    attachment = @message.attachments.build(account_id: @message.account_id)
+    attachment.file_type = file_type(uploaded_attachment.content_type)
+    attachment.file.attach(
+      io: uploaded_attachment,
+      filename: uploaded_attachment.original_filename,
+      content_type: uploaded_attachment.content_type
+    )
+    tag_voice_message(attachment)
   end
 
   def attachment_file_type(uploaded_attachment)
@@ -167,7 +194,7 @@ class Messages::MessageBuilder
       private: @private,
       sender: sender,
       content_type: @params[:content_type],
-      content_attributes: content_attributes.presence,
+      content_attributes: attributed_content.presence,
       items: @items,
       in_reply_to: @in_reply_to,
       echo_id: @params[:echo_id],

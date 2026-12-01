@@ -171,7 +171,13 @@ class Conversation < ApplicationRecord
   end
 
   def last_incoming_message
+    return @index_preloaded_last_incoming_message if instance_variable_defined?(:@index_preloaded_last_incoming_message)
+
     messages.where(account_id: account_id)&.incoming&.last
+  end
+
+  def index_preloaded_unread_count
+    @index_preloaded_unread_count if instance_variable_defined?(:@index_preloaded_unread_count)
   end
 
   def toggle_status
