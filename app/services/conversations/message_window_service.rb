@@ -65,6 +65,8 @@ class Conversations::MessageWindowService
   end
 
   def last_incoming_message
-    @last_incoming_message ||= @conversation.messages.where(account_id: @conversation.account_id).incoming&.last
+    return @last_incoming_message if defined?(@last_incoming_message)
+
+    @last_incoming_message = @conversation.last_incoming_message
   end
 end
