@@ -1455,6 +1455,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_100456) do
     t.jsonb "settings", default: {}
   end
 
+  create_table "irlandes_macro_groups", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 60, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_irlandes_macro_groups_on_account_id"
+    t.index "account_id, lower((name)::text)", name: "idx_irlandes_macro_groups_unique_name", unique: true
+  end
+
   create_table "labels", force: :cascade do |t|
     t.string "title"
     t.text "description"
@@ -1491,10 +1501,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_100456) do
     t.integer "visibility", default: 0
     t.bigint "created_by_id"
     t.bigint "updated_by_id"
+    t.bigint "irlandes_macro_group_id"
     t.jsonb "actions", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_macros_on_account_id"
+    t.index ["irlandes_macro_group_id"], name: "index_macros_on_irlandes_macro_group_id"
   end
 
   create_table "mentions", force: :cascade do |t|
@@ -1904,6 +1916,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_100456) do
   add_foreign_key "conversation_monitors", "users", on_delete: :nullify
   add_foreign_key "data_exports", "accounts"
   add_foreign_key "data_exports", "users", column: "initiated_by_id", on_delete: :nullify
+  add_foreign_key "irlandes_macro_groups", "accounts"
+  add_foreign_key "macros", "irlandes_macro_groups"
   add_foreign_key "inboxes", "portals"
   add_foreign_key "shopify_custom_apps", "accounts"
   add_foreign_key "user_sessions", "users"
