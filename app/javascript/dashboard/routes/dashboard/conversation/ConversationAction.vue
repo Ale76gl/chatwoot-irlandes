@@ -23,6 +23,14 @@ export default {
       type: [Number, String],
       required: true,
     },
+    salesOnly: {
+      type: Boolean,
+      default: false,
+    },
+    operationalOnly: {
+      type: Boolean,
+      default: false,
+    },
   },
   setup() {
     const { agentsList } = useAgentsList(true, {
@@ -231,7 +239,7 @@ export default {
 
 <template>
   <div>
-    <div>
+    <div v-if="!operationalOnly">
       <ContactDetailsItem
         compact
         :title="$t('CONVERSATION_SIDEBAR.ASSIGNEE_LABEL')"
@@ -262,7 +270,7 @@ export default {
         @select="onClickAssignAgent"
       />
     </div>
-    <div>
+    <div v-if="!salesOnly">
       <ContactDetailsItem
         compact
         :title="$t('CONVERSATION_SIDEBAR.TEAM_LABEL')"
@@ -282,7 +290,7 @@ export default {
         @select="onClickAssignTeam"
       />
     </div>
-    <div>
+    <div v-if="!salesOnly">
       <ContactDetailsItem compact :title="$t('CONVERSATION.PRIORITY.TITLE')" />
       <MultiselectDropdown
         :options="priorityOptions"
@@ -300,10 +308,12 @@ export default {
         @select="onClickAssignPriority"
       />
     </div>
-    <ContactDetailsItem
-      compact
-      :title="$t('CONVERSATION_SIDEBAR.ACCORDION.CONVERSATION_LABELS')"
-    />
-    <ConversationLabels :conversation-id="conversationId" />
+    <template v-if="!operationalOnly">
+      <ContactDetailsItem
+        compact
+        :title="$t('CONVERSATION_SIDEBAR.ACCORDION.CONVERSATION_LABELS')"
+      />
+      <ConversationLabels :conversation-id="conversationId" />
+    </template>
   </div>
 </template>
