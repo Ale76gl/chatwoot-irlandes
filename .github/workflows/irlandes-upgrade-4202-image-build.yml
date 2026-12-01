@@ -22,7 +22,15 @@ jobs:
           file: docker/Dockerfile
           platforms: linux/amd64
           push: false
-          load: false
-          tags: irlandes/chatwoot:4.20.2-upgrade-check
+          outputs: type=docker,dest=/tmp/irlandes-chatwoot-4202.tar
+          tags: irlandes/chatwoot:4.20.2-staging-a0479b293
           cache-from: type=gha,scope=irlandes-chatwoot-4202
           cache-to: type=gha,mode=max,scope=irlandes-chatwoot-4202,ignore-error=true
+      - name: Compress image for staging transfer
+        run: zstd -T2 -3 /tmp/irlandes-chatwoot-4202.tar -o /tmp/irlandes-chatwoot-4202.tar.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chatwoot-irlandes-staging-4202-a0479b293
+          path: /tmp/irlandes-chatwoot-4202.tar.zst
+          compression-level: 0
+          retention-days: 2
