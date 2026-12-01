@@ -1,5 +1,16 @@
 {
   "MACROS": {
+    "IRLANDES_GROUPS": {
+      "LABEL": "Grupo de macros",
+      "ALL": "Todos los grupos",
+      "NONE": "Sin grupo",
+      "NEW": "+ Nuevo grupo",
+      "RENAME": "Renombrar",
+      "DELETE": "Eliminar grupo",
+      "HELP": "Para mover una macro, elegí su destino en la columna Grupo. La acción de la macro no cambia.",
+      "EDITOR_LABEL": "Grupo de la macro",
+      "COLUMN": "Grupo"
+    },
     "HEADER": "Macros",
     "DESCRIPTION": "Una macro es un conjunto de acciones guardadas que ayudan a los agentes de servicio al cliente a completar fácilmente las tareas. Los agentes pueden definir un conjunto de acciones como etiquetar una conversación con una etiqueta, enviar una transcripción de correo electrónico, actualizar un atributo personalizado, etc. y pueden ejecutar estas acciones en un solo clic.",
     "LEARN_MORE": "Más información sobre macros",

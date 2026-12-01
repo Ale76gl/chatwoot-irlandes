@@ -27,9 +27,13 @@ const macroGroups = ref([]);
 onMounted(async () => {
   try {
     const accountId = route.params.accountId;
-    const { data } = await window.axios.get(`/api/v1/accounts/${accountId}/irlandes_macro_groups`);
+    const { data } = await window.axios.get(
+      `/api/v1/accounts/${accountId}/irlandes_macro_groups`
+    );
     macroGroups.value = data.payload || [];
-  } catch { useAlert('No se pudieron cargar los grupos de macros'); }
+  } catch {
+    useAlert('No se pudieron cargar los grupos de macros');
+  }
 });
 const mode = ref('CREATE');
 

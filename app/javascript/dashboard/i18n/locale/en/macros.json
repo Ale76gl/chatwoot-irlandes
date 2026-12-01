@@ -1,5 +1,16 @@
 {
   "MACROS": {
+    "IRLANDES_GROUPS": {
+      "LABEL": "Macro groups",
+      "ALL": "All groups",
+      "NONE": "No group",
+      "NEW": "+ New group",
+      "RENAME": "Rename",
+      "DELETE": "Delete group",
+      "HELP": "To move a macro, choose its destination in the Group column. Macro actions remain unchanged.",
+      "EDITOR_LABEL": "Macro group",
+      "COLUMN": "Group"
+    },
     "HEADER": "Macros",
     "DESCRIPTION": "A macro is a set of saved actions that help customer service agents easily complete tasks. The agents can define a set of actions like tagging a conversation with a label, sending an email transcript, updating a custom attribute, etc., and they can run these actions in a single click.",
     "LEARN_MORE": "Learn more about macros",

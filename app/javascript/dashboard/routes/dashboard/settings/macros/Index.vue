@@ -22,7 +22,10 @@ const searchQuery = ref('');
 const macroGroups = ref([]);
 const selectedGroupId = ref('all');
 const groupsLoading = ref(false);
-const groupApiUrl = computed(() => `/api/v1/accounts/${window.location.pathname.split('/')[3]}/irlandes_macro_groups`);
+const groupApiUrl = computed(
+  () =>
+    `/api/v1/accounts/${window.location.pathname.split('/')[3]}/irlandes_macro_groups`
+);
 const loadGroups = async () => {
   groupsLoading.value = true;
   try {
@@ -37,15 +40,23 @@ const loadGroups = async () => {
 const createGroup = async () => {
   const name = window.prompt('Nombre del nuevo grupo de macros');
   if (name === null || !name.trim()) return;
-  if (macroGroups.value.some(g => g.name.toLocaleLowerCase() === name.trim().toLocaleLowerCase())) {
+  if (
+    macroGroups.value.some(
+      g => g.name.toLocaleLowerCase() === name.trim().toLocaleLowerCase()
+    )
+  ) {
     useAlert('Ya existe un grupo con ese nombre');
     return;
   }
   try {
     const position = macroGroups.value.length;
-    await window.axios.post(groupApiUrl.value, { macro_group: { name: name.trim(), position } });
+    await window.axios.post(groupApiUrl.value, {
+      macro_group: { name: name.trim(), position },
+    });
     await loadGroups();
-  } catch { useAlert('No se pudo crear el grupo. Revisá el nombre o los permisos'); }
+  } catch {
+    useAlert('No se pudo crear el grupo. Revisá el nombre o los permisos');
+  }
 };
 const renameGroup = async () => {
   const id = Number(selectedGroupId.value);
@@ -54,27 +65,47 @@ const renameGroup = async () => {
   const name = window.prompt('Nuevo nombre del grupo', group.name);
   if (name === null || !name.trim() || name.trim() === group.name) return;
   try {
-    await window.axios.patch(`${groupApiUrl.value}/${id}`, { macro_group: { name: name.trim() } });
+    await window.axios.patch(`${groupApiUrl.value}/${id}`, {
+      macro_group: { name: name.trim() },
+    });
     await loadGroups();
-  } catch { useAlert('No se pudo renombrar el grupo'); }
+  } catch {
+    useAlert('No se pudo renombrar el grupo');
+  }
 };
 const deleteGroup = async () => {
   const id = Number(selectedGroupId.value);
   const group = macroGroups.value.find(g => g.id === id);
-  if (!group || !window.confirm(`¿Eliminar el grupo "${group.name}"? Las macros no se eliminan: quedan Sin grupo.`)) return;
+  if (
+    !group ||
+    !window.confirm(
+      `¿Eliminar el grupo "${group.name}"? Las macros no se eliminan: quedan Sin grupo.`
+    )
+  )
+    return;
   try {
     await window.axios.delete(`${groupApiUrl.value}/${id}`);
     selectedGroupId.value = 'none';
     await loadGroups();
-  } catch { useAlert('No se pudo eliminar el grupo'); }
+  } catch {
+    useAlert('No se pudo eliminar el grupo');
+  }
 };
 const moveMacro = async (macro, newGroupId) => {
-  if (macro.irlandes_macro_group_id === (newGroupId ? Number(newGroupId) : null)) return;
+  if (
+    macro.irlandes_macro_group_id === (newGroupId ? Number(newGroupId) : null)
+  )
+    return;
   try {
     // Send no actions: only update the folder; Chatwoot preserves existing action data.
-    await store.dispatch('macros/update', { id: macro.id, irlandes_macro_group_id: newGroupId ? Number(newGroupId) : null });
+    await store.dispatch('macros/update', {
+      id: macro.id,
+      irlandes_macro_group_id: newGroupId ? Number(newGroupId) : null,
+    });
     await loadGroups();
-  } catch { useAlert('No se pudo cambiar el grupo de la macro'); }
+  } catch {
+    useAlert('No se pudo cambiar el grupo de la macro');
+  }
 };
 
 const records = computed(() => getters['macros/getMacros'].value);
@@ -82,10 +113,16 @@ const uiFlags = computed(() => getters['macros/getUIFlags'].value);
 
 const filteredRecords = computed(() => {
   const query = searchQuery.value.trim();
-  const found = query ? picoSearch(records.value, query, ['name']) : records.value;
-  return found.filter(macro => selectedGroupId.value === 'all' ||
-    (selectedGroupId.value === 'none' ? !macro.irlandes_macro_group_id :
-      macro.irlandes_macro_group_id === Number(selectedGroupId.value)));
+  const found = query
+    ? picoSearch(records.value, query, ['name'])
+    : records.value;
+  return found.filter(
+    macro =>
+      selectedGroupId.value === 'all' ||
+      (selectedGroupId.value === 'none'
+        ? !macro.irlandes_macro_group_id
+        : macro.irlandes_macro_group_id === Number(selectedGroupId.value))
+  );
 });
 
 const deleteMessage = computed(() => ` ${selectedMacro.value.name}?`);
@@ -121,7 +158,7 @@ const confirmDeletion = () => {
 const tableHeaders = computed(() => {
   return [
     t('MACROS.LIST.TABLE_HEADER.NAME'),
-    'Grupo',
+    t('MACROS.IRLANDES_GROUPS.COLUMN'),
     t('MACROS.LIST.TABLE_HEADER.CREATED BY'),
     t('MACROS.LIST.TABLE_HEADER.LAST_UPDATED_BY'),
     t('MACROS.LIST.TABLE_HEADER.VISIBILITY'),
@@ -160,24 +197,61 @@ const tableHeaders = computed(() => {
       </BaseSettingsHeader>
     </template>
     <template #body>
-      <div class="flex flex-wrap items-center gap-2 mb-4 rounded-lg border border-n-weak p-3">
-        <label for="irlandes-macro-group-filter" class="text-sm font-medium text-n-slate-12">Grupo de macros</label>
-        <select id="irlandes-macro-group-filter" v-model="selectedGroupId" :disabled="groupsLoading"
-          class="min-w-44 rounded-md border border-n-weak bg-n-solid-1 text-n-slate-12 p-2 text-sm">
-          <option value="all">Todos los grupos</option>
-          <option value="none">Sin grupo</option>
-          <option v-for="group in macroGroups" :key="group.id" :value="String(group.id)">
+      <div
+        class="flex flex-wrap items-center gap-2 mb-4 rounded-lg border border-n-weak p-3"
+      >
+        <label
+          for="irlandes-macro-group-filter"
+          class="text-sm font-medium text-n-slate-12"
+        >
+          {{ $t('MACROS.IRLANDES_GROUPS.LABEL') }}
+        </label>
+        <select
+          id="irlandes-macro-group-filter"
+          v-model="selectedGroupId"
+          :disabled="groupsLoading"
+          class="min-w-44 rounded-md border border-n-weak bg-n-solid-1 text-n-slate-12 p-2 text-sm"
+        >
+          <option value="all">{{ $t('MACROS.IRLANDES_GROUPS.ALL') }}</option>
+          <option value="none">{{ $t('MACROS.IRLANDES_GROUPS.NONE') }}</option>
+          <option
+            v-for="group in macroGroups"
+            :key="group.id"
+            :value="String(group.id)"
+          >
             {{ group.name }} ({{ group.macro_count }})
           </option>
         </select>
-        <button v-if="isAdmin" type="button" class="px-3 py-2 rounded-md bg-n-brand text-white text-sm" @click="createGroup">+ Nuevo grupo</button>
-        <button v-if="isAdmin && !['all','none'].includes(selectedGroupId)" type="button"
-          class="px-3 py-2 border border-n-weak rounded-md text-sm" @click="renameGroup">Renombrar</button>
-        <button v-if="isAdmin && !['all','none'].includes(selectedGroupId)" type="button"
-          class="px-3 py-2 border border-n-weak rounded-md text-sm" @click="deleteGroup">Eliminar grupo</button>
+        <button
+          v-if="isAdmin"
+          type="button"
+          class="px-3 py-2 rounded-md bg-n-brand text-white text-sm"
+          @click="createGroup"
+        >
+          {{ $t('MACROS.IRLANDES_GROUPS.NEW') }}
+        </button>
+        <button
+          v-if="isAdmin && !['all', 'none'].includes(selectedGroupId)"
+          type="button"
+          class="px-3 py-2 border border-n-weak rounded-md text-sm"
+          @click="renameGroup"
+        >
+          {{ $t('MACROS.IRLANDES_GROUPS.RENAME') }}
+        </button>
+        <button
+          v-if="isAdmin && !['all', 'none'].includes(selectedGroupId)"
+          type="button"
+          class="px-3 py-2 border border-n-weak rounded-md text-sm"
+          @click="deleteGroup"
+        >
+          {{ $t('MACROS.IRLANDES_GROUPS.DELETE') }}
+        </button>
       </div>
-      <div v-if="isAdmin && filteredRecords.length" class="mb-2 text-sm text-n-slate-11">
-        Para mover una macro, elegí su destino en la columna Grupo. La acción de la macro no cambia.
+      <div
+        v-if="isAdmin && filteredRecords.length"
+        class="mb-2 text-sm text-n-slate-11"
+      >
+        {{ $t('MACROS.IRLANDES_GROUPS.HELP') }}
       </div>
       <BaseTable
         :headers="tableHeaders"

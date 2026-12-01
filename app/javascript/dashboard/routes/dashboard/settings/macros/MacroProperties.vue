@@ -158,12 +158,28 @@ export default {
       </div>
     </div>
     <div class="mt-4">
-      <label for="irlandes-macro-editor-group" class="block text-sm font-medium text-n-slate-12 mb-2">Grupo de la macro</label>
-      <select id="irlandes-macro-editor-group" :value="macroGroupId || ''" :disabled="readOnly"
+      <label
+        for="irlandes-macro-editor-group"
+        class="block text-sm font-medium text-n-slate-12 mb-2"
+      >
+        {{ $t('MACROS.IRLANDES_GROUPS.EDITOR_LABEL') }}
+      </label>
+      <select
+        id="irlandes-macro-editor-group"
+        :value="macroGroupId || ''"
+        :disabled="readOnly"
         class="w-full rounded-md border border-n-weak bg-n-solid-1 text-n-slate-12 p-2 text-sm"
-        @change="$emit('update:group', $event.target.value ? Number($event.target.value) : null)">
-        <option value="">Sin grupo</option>
-        <option v-for="group in macroGroups" :key="group.id" :value="group.id">{{ group.name }}</option>
+        @change="
+          $emit(
+            'update:group',
+            $event.target.value ? Number($event.target.value) : null
+          )
+        "
+      >
+        <option value="">{{ $t('MACROS.IRLANDES_GROUPS.NONE') }}</option>
+        <option v-for="group in macroGroups" :key="group.id" :value="group.id">
+          {{ group.name }}
+        </option>
       </select>
     </div>
     <div class="mt-4 w-full">
