@@ -1,0 +1,31 @@
+name: Irlandes Chatwoot 4.20.2 staging image artifact
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build personalized Chatwoot image using existing cache
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          push: false
+          outputs: type=docker,dest=/tmp/irlandes-chatwoot-4202.tar
+          tags: irlandes/chatwoot:4.20.2-staging-a0479b293
+          cache-from: type=gha,scope=irlandes-chatwoot-4202
+          cache-to: type=gha,mode=max,scope=irlandes-chatwoot-4202,ignore-error=true
+      - name: Compress image for transfer to staging
+        run: zstd -T2 -3 /tmp/irlandes-chatwoot-4202.tar -o /tmp/irlandes-chatwoot-4202.tar.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chatwoot-irlandes-staging-4202-a0479b293
+          path: /tmp/irlandes-chatwoot-4202.tar.zst
+          compression-level: 0
+          retention-days: 2
