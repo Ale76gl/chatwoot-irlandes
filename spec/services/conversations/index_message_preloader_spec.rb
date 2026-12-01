@@ -16,7 +16,7 @@ RSpec.describe Conversations::IndexMessagePreloader do
     add_message(conversation, :outgoing, t - 4.minutes)
     add_message(conversation, :incoming, t - 2.minutes)
     add_message(conversation, :activity, t - 1.minute)
-    conversation.update_column(:agent_last_seen_at, t - 5.minutes)
+    conversation.update!(agent_last_seen_at: t - 5.minutes)
     add_message(another, :incoming, t - 3.minutes)
     rows = [conversation.reload, another.reload]
     expected = rows.to_h do |row|
