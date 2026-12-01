@@ -11,7 +11,8 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
 
   def index
     result = conversation_finder.perform
-    @conversations = result[:conversations]
+    @conversations = result[:conversations].to_a
+    @conversation_index_messages = Conversations::IndexMessagePreloader.new(@conversations).call
     @conversations_count = result[:count]
   end
 

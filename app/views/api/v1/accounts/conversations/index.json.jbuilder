@@ -12,6 +12,7 @@ json.data do
       json.partial! 'api/v1/conversations/partials/conversation',
                     formats: [:json],
                     conversation: conversation,
+                    index_message_summary: @conversation_index_messages.fetch(conversation.id),
                     contact_info_request: contact_info_requests.fetch(conversation.id)
     end
   end
