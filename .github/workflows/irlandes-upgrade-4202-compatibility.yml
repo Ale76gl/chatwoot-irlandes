@@ -1,0 +1,64 @@
+name: Irlandes Chatwoot 4.20.2 compatibility
+on:
+  push:
+    branches:
+      - upgrade/irlandes-v4.20.2-20261201
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  focused-backend:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: postgres
+          POSTGRES_PASSWORD: ''
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --mount type=tmpfs,destination=/var/lib/postgresql/data
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm i --frozen-lockfile
+      - name: Load test schema (never production)
+        run: |
+          bundle exec rake db:create
+          bundle exec rake db:schema:load
+      - name: Conversation preload and WhatsApp service window
+        run: |
+          bundle exec rspec spec/services/conversations/index_message_preloader_spec.rb spec/services/conversations/message_window_service_spec.rb --format progress
+  frontend-compatibility:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm i --frozen-lockfile
+      - name: Lint Irlandes macro views
+        run: |
+          pnpm exec eslint app/javascript/dashboard/routes/dashboard/settings/macros/Index.vue app/javascript/dashboard/routes/dashboard/settings/macros/MacroEditor.vue app/javascript/dashboard/routes/dashboard/settings/macros/MacroForm.vue app/javascript/dashboard/routes/dashboard/settings/macros/MacroProperties.vue
