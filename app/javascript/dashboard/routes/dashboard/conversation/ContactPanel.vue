@@ -162,6 +162,49 @@ const whatsappWindow = computed(() => {
   };
 });
 
+// The Click-to-WhatsApp ad free-entry period is separate from the rolling
+// 24-hour customer-service window. It is an estimate until Meta confirms
+// that the original reply opened the Free Entry Point (FEP) benefit.
+const ctwaWindow = computed(() => {
+  if (!isWhatsApp.value) return null;
+  const chat = currentChat.value;
+  const attrs = chat.custom_attributes || {};
+  const referral =
+    conversationAdditionalAttributes.value?.referral ||
+    chat.additional_attributes?.referral;
+  const isAd =
+    referral?.source_type === 'ad' ||
+    Boolean(attrs.meta_ctwa_clid || attrs.ctwa_clid);
+  if (!isAd) return null;
+
+  const startAt = Number(attrs.ctwa_fep_estimated_start_at || 0);
+  if (!Number.isFinite(startAt) || startAt <= 0) {
+    return {
+      state: 'pending',
+      text: 'Anuncio CTWA · Beneficio de hasta 7 días sin confirmar',
+      detail:
+        'Primera respuesta elegible por API no registrada o no sincronizada.',
+    };
+  }
+  const remaining = Math.max(0, startAt * 1000 + 7 * 86400000 - clockNow.value);
+  if (!remaining) {
+    return {
+      state: 'closed',
+      text: 'Anuncio CTWA · Período estimado de 7 días finalizado',
+      detail: 'El beneficio real depende de la confirmación de Meta.',
+    };
+  }
+  const days = Math.floor(remaining / 86400000);
+  const hours = Math.floor((remaining % 86400000) / 3600000);
+  const minutes = Math.ceil((remaining % 3600000) / 60000);
+  return {
+    state: 'open',
+    text: `Anuncio CTWA · Hasta 7 días · Restan ${days} d ${hours} h ${minutes} min (estimado)`,
+    detail:
+      'Ventana de beneficio de Meta; no habilita mensajes libres fuera de las 24 h.',
+  };
+});
+
 const contactGetter = useMapGetter('contacts/getContact');
 const contactId = computed(() => currentChat.value.meta?.sender?.id);
 const contact = computed(() => contactGetter.value(contactId.value));
@@ -236,8 +279,26 @@ onMounted(() => {
         {{
           isWhatsAppSimulation
             ? 'Solo referencia temporal de la copia. No confirma permisos de envío de Meta ni abre la ventana real.'
-            : 'Regla de mensajes libres de WhatsApp. No indica una promoción de facturación de 72 h.'
+            : 'Regla de mensajes libres de WhatsApp, independiente del beneficio de anuncio.'
         }}
+      </div>
+    </div>
+    <div
+      v-if="ctwaWindow"
+      class="mx-3 my-2 px-3 py-2 rounded-lg border text-xs font-semibold"
+      :class="
+        ctwaWindow.state === 'open'
+          ? 'bg-blue-50 text-blue-900 border-blue-200'
+          : 'bg-n-alpha-2 text-n-slate-11 border-n-weak'
+      "
+      role="status"
+    >
+      <span
+        class="i-lucide-megaphone size-3.5 inline-block align-middle me-1"
+      />
+      {{ ctwaWindow.text }}
+      <div class="text-[10px] font-normal mt-1 opacity-75">
+        {{ ctwaWindow.detail }}
       </div>
     </div>
     <ContactInfo :contact="contact" :channel-type="channelType" />
