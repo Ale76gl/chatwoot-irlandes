@@ -369,6 +369,72 @@ describe Whatsapp::IncomingMessageService do
       end
     end
 
+    context 'when Meta Coexistence re-delivers a CTWA message after an unsupported placeholder' do
+      let(:source_id) { 'wamid.coexistence-ctwa-131060' }
+      let(:placeholder_params) do
+        {
+          'contacts' => [{ 'profile' => { 'name' => 'Ad lead' }, 'wa_id' => wa_id }],
+          'messages' => [{
+            'from' => wa_id, 'id' => source_id, 'timestamp' => '1796177280',
+            'type' => 'unsupported',
+            'errors' => [{ 'code' => 131_060, 'title' => 'This message is unavailable.' }]
+          }]
+        }.with_indifferent_access
+      end
+      let(:recovered_params) do
+        {
+          'contacts' => [{ 'profile' => { 'name' => 'Ad lead' }, 'wa_id' => wa_id }],
+          'messages' => [{
+            'from' => wa_id, 'id' => source_id, 'timestamp' => '1796177282', 'type' => 'text',
+            'text' => { 'body' => 'Hola, vi el anuncio y quiero el catálogo' },
+            'referral' => {
+              'source_type' => 'ad', 'source_id' => '120000012345',
+              'source_url' => 'https://fb.me/example', 'headline' => 'Bóxers mayoristas',
+              'ctwa_clid' => 'click-id-example-123'
+            }
+          }]
+        }.with_indifferent_access
+      end
+
+      it 'recovers the text and referral in the original message without duplicating it' do
+        described_class.new(inbox: whatsapp_channel.inbox, params: placeholder_params).perform
+        original = whatsapp_channel.inbox.messages.find_by!(source_id: source_id)
+        expect(original.content_attributes['is_unsupported']).to be(true)
+
+        expect do
+          described_class.new(inbox: whatsapp_channel.inbox, params: recovered_params).perform
+        end.not_to change { whatsapp_channel.inbox.messages.count }
+
+        recovered = original.reload
+        expect(recovered.content).to eq('Hola, vi el anuncio y quiero el catálogo')
+        expect(recovered.content_attributes['is_unsupported']).to be_nil
+        expect(recovered.content_attributes.dig('referral', 'ctwa_clid')).to eq('click-id-example-123')
+        expect(recovered.conversation.reload.custom_attributes).to include(
+          'ctwa_clid' => 'click-id-example-123', 'ctwa_source_id' => '120000012345',
+          'ctwa_source_type' => 'ad'
+        )
+        expect(whatsapp_channel.inbox.conversations.count).to eq(1)
+      end
+
+      it 'does not generate a second create event when Meta retries the recovered payload' do
+        described_class.new(inbox: whatsapp_channel.inbox, params: placeholder_params).perform
+        described_class.new(inbox: whatsapp_channel.inbox, params: recovered_params).perform
+        recovered = whatsapp_channel.inbox.messages.find_by!(source_id: source_id)
+        expect(Rails.configuration.dispatcher).not_to receive(:dispatch).with(MESSAGE_CREATED, anything, anything)
+        described_class.new(inbox: whatsapp_channel.inbox, params: recovered_params).perform
+        expect(recovered.reload.content_attributes.dig('referral', 'source_id')).to eq('120000012345')
+        expect(whatsapp_channel.inbox.messages.count).to eq(1)
+      end
+
+      it 'does not replace a non-placeholder message with another payload using the same id' do
+        described_class.new(inbox: whatsapp_channel.inbox, params: recovered_params).perform
+        first = whatsapp_channel.inbox.messages.find_by!(source_id: source_id)
+        described_class.new(inbox: whatsapp_channel.inbox, params: placeholder_params).perform
+        expect(first.reload.content).to eq('Hola, vi el anuncio y quiero el catálogo')
+        expect(whatsapp_channel.inbox.messages.count).to eq(1)
+      end
+    end
+
     context 'when valid status params' do
       let(:from) { '2423423243' }
       let(:contact_inbox) { create(:contact_inbox, inbox: whatsapp_channel.inbox, source_id: from) }

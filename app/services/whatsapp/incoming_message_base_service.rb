@@ -35,7 +35,11 @@ class Whatsapp::IncomingMessageBaseService
     # misconfigurations in the Meta business manager account.
     # We use an atomic Redis SET NX to prevent concurrent workers from both
     # processing the same message simultaneously.
-    return if find_message_by_source_id(messages_data.first[:id])
+    existing = find_message_by_source_id(messages_data.first[:id])
+    if existing
+      recover_unsupported_coexistence_message(existing)
+      return
+    end
     return unless lock_message_source_id!
 
     set_contact
@@ -46,6 +50,62 @@ class Whatsapp::IncomingMessageBaseService
       set_conversation
       create_messages
     end
+  end
+
+  # Meta Coexistence may deliver the same wamid first as unsupported (131060)
+  # and then as a genuine CTWA text + referral. Do not let the placeholder or
+  # the day-long Redis dedup key discard that later, useful message.
+  # Updating the original row avoids a second conversation or message bubble.
+  def recover_unsupported_coexistence_message(existing)
+    return if outgoing_echo || !existing.incoming? || existing.inbox_id != inbox.id
+    return unless %w[text button interactive].include?(message_type)
+
+    payload = messages_data.first
+    recovered_content = message_content(payload)
+    return if recovered_content.blank?
+
+    recovered = false
+    existing.with_lock do
+      next unless existing.content_attributes['is_unsupported'] == true
+
+      @message = existing
+      @conversation = existing.conversation
+      process_in_reply_to(payload)
+      recovered_attrs = message_content_attributes(payload).deep_stringify_keys
+      existing.update!(
+        content: recovered_content,
+        content_attributes: existing.content_attributes.except('is_unsupported').merge(recovered_attrs)
+      )
+      persist_ctwa_referral(payload)
+      recovered = true
+    end
+
+    return unless recovered
+
+    # Agent bots, n8n and Chatwoot webhooks consume MESSAGE_CREATED rather than
+    # MESSAGE_UPDATED. Emit once after committing the recovery, not on replays.
+    Rails.configuration.dispatcher.dispatch(MESSAGE_CREATED, Time.zone.now, message: existing, performed_by: Current.executed_by)
+    Rails.logger.info("WhatsApp coexistence message recovered: message_id=#{existing.id} inbox_id=#{inbox.id}")
+  end
+
+  def persist_ctwa_referral(message)
+    return if outgoing_echo
+
+    referral = message[:referral]&.to_h
+    return unless referral.is_a?(Hash) && referral.present?
+
+    mapping = { ctwa_clid: 'ctwa_clid', source_id: 'ctwa_source_id', source_url: 'ctwa_source_url',
+                source_type: 'ctwa_source_type', headline: 'ctwa_headline' }
+    current = @conversation.custom_attributes.to_h
+    updated = current.dup
+    mapping.each do |source_key, attribute_key|
+      value = referral[source_key] || referral[source_key.to_s]
+      next unless value.is_a?(String) && value.present?
+      next if updated[attribute_key].present?
+
+      updated[attribute_key] = value.first(2048)
+    end
+    @conversation.update!(custom_attributes: updated) if updated != current
   end
 
   def process_statuses
@@ -95,6 +155,7 @@ class Whatsapp::IncomingMessageBaseService
     attach_files
     attach_location if message_type == 'location'
     @message.save!
+    persist_ctwa_referral(message)
   end
 
   def set_contact
