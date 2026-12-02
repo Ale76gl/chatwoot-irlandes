@@ -127,34 +127,42 @@ class Whatsapp::IncomingMessageBaseService
     Rails.logger.error "Error while processing whatsapp status update #{e.message}"
   end
 
-  # Only persist expiry from an actual Meta status webhook. Do not infer 7 days
-  # from referral metadata or a locally recorded outgoing message timestamp.
-  # Graph API v24+ may omit conversation.expiration_timestamp entirely.
+  # Meta can split the pricing marker and the expiry across distinct sent,
+  # delivered and read notifications for the SAME WhatsApp message id. Persist
+  # only explicit provider facts; never invent a seven-day expiry date.
   def persist_meta_ctwa_expiration_from_status(status)
     pricing = status[:pricing] || {}
     origin = status.dig(:conversation, :origin, :type).to_s
     fep = pricing[:type].to_s == 'free_entry_point' ||
           pricing[:category].to_s == 'referral_conversion' ||
           origin == 'referral_conversion'
-    return unless fep
 
     expiry_raw = status.dig(:conversation, :expiration_timestamp).to_s
-    return unless expiry_raw.match?(/\A\d{10}\z/)
+    expiry = expiry_raw.to_i if expiry_raw.match?(/\A\d{10}\z/)
+    expiry = nil unless expiry&.between?(1_577_836_800, 4_102_444_800)
+    return unless fep || expiry
 
-    expiry = expiry_raw.to_i
-    return unless expiry.between?(1_577_836_800, 4_102_444_800) # 2020..2100; reject malformed timestamps
+    @message.with_lock do
+      attrs = @message.additional_attributes.to_h
+      previous = attrs.fetch('whatsapp_ctwa_status_facts', {}).to_h
+      facts = previous.dup
+      facts['fep_confirmed'] = true if fep
+      facts['expiration_timestamp'] = expiry_raw if expiry && expiry >= facts.fetch('expiration_timestamp', '0').to_i
+      @message.update!(additional_attributes: attrs.merge('whatsapp_ctwa_status_facts' => facts)) if facts != previous
 
-    conversation = @message.conversation
-    attrs = conversation.custom_attributes.to_h
-    current_expiry = attrs['ctwa_meta_expiration_timestamp'].to_i
-    return if current_expiry >= expiry
+      next unless facts['fep_confirmed'] && facts['expiration_timestamp'].present?
 
-    conversation.update!(custom_attributes: attrs.merge(
-      'ctwa_meta_expiration_timestamp' => expiry_raw,
-      'ctwa_meta_expiration_source' => 'whatsapp_status_webhook',
-      'ctwa_meta_status_message_id' => status[:id].to_s,
-      'ctwa_meta_free_entry_point' => true
-    ))
+      conversation = @message.conversation
+      custom = conversation.custom_attributes.to_h
+      next if custom['ctwa_meta_expiration_timestamp'].to_i >= facts['expiration_timestamp'].to_i
+
+      conversation.update!(custom_attributes: custom.merge(
+        'ctwa_meta_expiration_timestamp' => facts['expiration_timestamp'],
+        'ctwa_meta_expiration_source' => 'whatsapp_status_webhook',
+        'ctwa_meta_status_message_id' => status[:id].to_s,
+        'ctwa_meta_free_entry_point' => true
+      ))
+    end
   end
 
   def update_message_with_status(message, status)

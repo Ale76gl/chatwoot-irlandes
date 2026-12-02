@@ -493,6 +493,27 @@ describe Whatsapp::IncomingMessageService do
         expect(message.conversation.reload.custom_attributes).not_to have_key('ctwa_meta_expiration_timestamp')
       end
 
+      it 'combines the expiry and FEP marker arriving in separate webhooks for the same wamid' do
+        expiry = '1796783075'
+        first = { statuses: [{ id: from, status: 'sent', conversation: { expiration_timestamp: expiry } }] }.with_indifferent_access
+        second = { statuses: [{ id: from, status: 'delivered', pricing: { type: 'free_entry_point' } }] }.with_indifferent_access
+
+        described_class.new(inbox: whatsapp_channel.inbox, params: first).perform
+        expect(Message.find_by!(source_id: from).conversation.reload.custom_attributes).not_to have_key('ctwa_meta_expiration_timestamp')
+        described_class.new(inbox: whatsapp_channel.inbox, params: second).perform
+        expect(Message.find_by!(source_id: from).conversation.reload.custom_attributes['ctwa_meta_expiration_timestamp']).to eq(expiry)
+      end
+
+      it 'combines the FEP marker first and an explicit expiry arriving later' do
+        expiry = '1796783075'
+        first = { statuses: [{ id: from, status: 'sent', pricing: { type: 'free_entry_point' } }] }.with_indifferent_access
+        second = { statuses: [{ id: from, status: 'delivered', conversation: { expiration_timestamp: expiry } }] }.with_indifferent_access
+
+        described_class.new(inbox: whatsapp_channel.inbox, params: first).perform
+        described_class.new(inbox: whatsapp_channel.inbox, params: second).perform
+        expect(Message.find_by!(source_id: from).conversation.reload.custom_attributes['ctwa_meta_expiration_timestamp']).to eq(expiry)
+      end
+
       it 'merges metadata from multiple statuses in one webhook payload' do
         expiry = '1796783075'
         batch = {
