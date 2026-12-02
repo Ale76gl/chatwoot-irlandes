@@ -64,6 +64,12 @@ export const mutations = {
         conversation,
         newAllConversations[indexInCurrentList]?.last_message_at
       );
+      if (indexInCurrentList >= 0) {
+        conversation.last_incoming_message_at = Math.max(
+          Number(conversation.last_incoming_message_at) || 0,
+          Number(newAllConversations[indexInCurrentList].last_incoming_message_at) || 0
+        );
+      }
       if (indexInCurrentList < 0) {
         newAllConversations.push(conversation);
       } else if (conversation.id !== _state.selectedChatId) {
@@ -273,6 +279,18 @@ export const mutations = {
     if (!chat) return;
 
     advanceLastMessageAt(chat, message.conversation?.last_message_at);
+    // A customer's new incoming message starts a fresh WhatsApp 24-hour window.
+    // The conversation API includes this field, but websocket message_created
+    // events do not always refresh the complete conversation record.
+    if (message.message_type === 0 && !message.private) {
+      const incomingAt = Number(message.created_at);
+      if (Number.isFinite(incomingAt) && incomingAt > 0) {
+        chat.last_incoming_message_at = Math.max(
+          Number(chat.last_incoming_message_at) || 0,
+          incomingAt
+        );
+      }
+    }
     const pendingMessageIndex = findPendingMessageIndex(chat, message);
     if (pendingMessageIndex !== -1) {
       chat.messages[pendingMessageIndex] = message;

@@ -113,8 +113,21 @@ onMounted(() => {
 onUnmounted(() => window.clearInterval(windowClock));
 const whatsappWindow = computed(() => {
   if (!isWhatsApp.value) return null;
-  const time = currentChat.value.last_incoming_message_at;
-  const parsed = Number(time);
+  const chat = currentChat.value;
+  const lastLoadedIncoming = (chat.messages || []).reduce((latest, message) => {
+    if (message.message_type !== 0 || message.private) return latest;
+    return Math.max(latest, Number(message.created_at) || 0);
+  }, 0);
+  const summary = chat.last_non_activity_message;
+  const summaryIncoming =
+    summary?.message_type === 0 && !summary.private
+      ? Number(summary.created_at) || 0
+      : 0;
+  const parsed = Math.max(
+    Number(chat.last_incoming_message_at) || 0,
+    lastLoadedIncoming,
+    summaryIncoming
+  );
   const label = isWhatsAppSimulation.value ? 'Simulación WhatsApp · ' : '';
   if (!Number.isFinite(parsed) || parsed <= 0) {
     let detail = 'Ventana cerrada · Solo plantilla aprobada';
