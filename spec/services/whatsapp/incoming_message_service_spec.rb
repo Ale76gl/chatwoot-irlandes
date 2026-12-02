@@ -420,7 +420,7 @@ describe Whatsapp::IncomingMessageService do
         described_class.new(inbox: whatsapp_channel.inbox, params: placeholder_params).perform
         described_class.new(inbox: whatsapp_channel.inbox, params: recovered_params).perform
         recovered = whatsapp_channel.inbox.messages.find_by!(source_id: source_id)
-        expect(Rails.configuration.dispatcher).not_to receive(:dispatch).with(MESSAGE_CREATED, anything, anything)
+        expect(Rails.configuration.dispatcher).not_to receive(:dispatch).with(Events::Types::MESSAGE_CREATED, anything, anything)
         described_class.new(inbox: whatsapp_channel.inbox, params: recovered_params).perform
         expect(recovered.reload.content_attributes.dig('referral', 'source_id')).to eq('120000012345')
         expect(whatsapp_channel.inbox.messages.count).to eq(1)

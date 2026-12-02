@@ -82,9 +82,9 @@ class Whatsapp::IncomingMessageBaseService
 
     return unless recovered
 
-    # Agent bots, n8n and Chatwoot webhooks consume MESSAGE_CREATED rather than
+    # Agent bots, n8n and Chatwoot webhooks consume Events::Types::MESSAGE_CREATED rather than
     # MESSAGE_UPDATED. Emit once after committing the recovery, not on replays.
-    Rails.configuration.dispatcher.dispatch(MESSAGE_CREATED, Time.zone.now, message: existing, performed_by: Current.executed_by)
+    Rails.configuration.dispatcher.dispatch(Events::Types::MESSAGE_CREATED, Time.zone.now, message: existing, performed_by: Current.executed_by)
     Rails.logger.info("WhatsApp coexistence message recovered: message_id=#{existing.id} inbox_id=#{inbox.id}")
   end
 
