@@ -5,20 +5,25 @@ describe('#mutations', () => {
   describe('#ADD_MESSAGE WhatsApp reply window', () => {
     const makeState = () => ({
       selectedChatId: 11,
-      allConversations: [{
-        id: 11,
-        messages: [],
-        last_incoming_message_at: 1000,
-        timestamp: 1000,
-        unread_count: 0,
-      }],
+      allConversations: [
+        {
+          id: 11,
+          messages: [],
+          last_incoming_message_at: 1000,
+          timestamp: 1000,
+          unread_count: 0,
+        },
+      ],
     });
 
     it('renews the window when a newer public incoming message arrives', () => {
       const state = makeState();
       mutations[types.ADD_MESSAGE](state, {
-        id: 101, conversation_id: 11, message_type: 0,
-        private: false, created_at: 2000,
+        id: 101,
+        conversation_id: 11,
+        message_type: 0,
+        private: false,
+        created_at: 2000,
       });
       expect(state.allConversations[0].last_incoming_message_at).toBe(2000);
     });
@@ -26,16 +31,25 @@ describe('#mutations', () => {
     it('does not renew the window for outgoing, private or older messages', () => {
       const state = makeState();
       mutations[types.ADD_MESSAGE](state, {
-        id: 102, conversation_id: 11, message_type: 1,
-        private: false, created_at: 3000,
+        id: 102,
+        conversation_id: 11,
+        message_type: 1,
+        private: false,
+        created_at: 3000,
       });
       mutations[types.ADD_MESSAGE](state, {
-        id: 103, conversation_id: 11, message_type: 0,
-        private: true, created_at: 4000,
+        id: 103,
+        conversation_id: 11,
+        message_type: 0,
+        private: true,
+        created_at: 4000,
       });
       mutations[types.ADD_MESSAGE](state, {
-        id: 104, conversation_id: 11, message_type: 0,
-        private: false, created_at: 900,
+        id: 104,
+        conversation_id: 11,
+        message_type: 0,
+        private: false,
+        created_at: 900,
       });
       expect(state.allConversations[0].last_incoming_message_at).toBe(1000);
     });
@@ -43,9 +57,13 @@ describe('#mutations', () => {
     it('preserves newer inbound timestamp after a stale conversation list response', () => {
       const state = makeState();
       state.allConversations[0].last_incoming_message_at = 2000;
-      mutations[types.SET_ALL_CONVERSATION](state, [{
-        id: 11, last_incoming_message_at: 1000, messages: [],
-      }]);
+      mutations[types.SET_ALL_CONVERSATION](state, [
+        {
+          id: 11,
+          last_incoming_message_at: 1000,
+          messages: [],
+        },
+      ]);
       expect(state.allConversations[0].last_incoming_message_at).toBe(2000);
     });
   });

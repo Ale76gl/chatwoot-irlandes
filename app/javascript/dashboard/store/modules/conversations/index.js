@@ -67,7 +67,9 @@ export const mutations = {
       if (indexInCurrentList >= 0) {
         conversation.last_incoming_message_at = Math.max(
           Number(conversation.last_incoming_message_at) || 0,
-          Number(newAllConversations[indexInCurrentList].last_incoming_message_at) || 0
+          Number(
+            newAllConversations[indexInCurrentList].last_incoming_message_at
+          ) || 0
         );
       }
       if (indexInCurrentList < 0) {
