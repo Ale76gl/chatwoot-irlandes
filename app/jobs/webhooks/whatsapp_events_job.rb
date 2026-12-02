@@ -6,6 +6,20 @@ class Webhooks::WhatsappEventsJob < MutexApplicationJob
   retry_on LockAcquisitionError, wait: 2.seconds, attempts: 20
 
   def perform(params = {})
+    # Meta can batch multiple entry/changes in a single webhook. Process every
+    # change independently, preserving its phone_number_id for correct routing.
+    entries = Array(params[:entry])
+    if params[:object] == 'whatsapp_business_account' && entries.any?
+      changes = entries.flat_map { |entry| Array(entry[:changes]).map { |change| [entry, change] } }
+      if changes.length > 1
+        changes.each do |entry, change|
+          process_single_change = params.merge(entry: [entry.merge(changes: [change])])
+          perform(process_single_change)
+        end
+        return
+      end
+    end
+
     channel = find_channel_from_whatsapp_business_payload(params)
 
     if channel_is_inactive?(channel)

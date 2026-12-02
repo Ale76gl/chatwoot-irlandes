@@ -35,6 +35,16 @@ RSpec.describe Webhooks::WhatsappEventsJob do
   end
 
   context 'when whatsapp_cloud provider' do
+    it 'processes all entry changes in a batched Meta webhook' do
+      batched = params.deep_dup
+      first_change = batched[:entry].first[:changes].first.deep_dup
+      batched[:entry].first[:changes] << first_change
+
+      allow(Whatsapp::IncomingMessageWhatsappCloudService).to receive(:new).and_return(process_service)
+      expect(Whatsapp::IncomingMessageWhatsappCloudService).to receive(:new).twice.and_return(process_service)
+      job.perform_now(batched)
+    end
+
     it 'enqueue Whatsapp::IncomingMessageWhatsappCloudService' do
       allow(Whatsapp::IncomingMessageWhatsappCloudService).to receive(:new).and_return(process_service)
       expect(Whatsapp::IncomingMessageWhatsappCloudService).to receive(:new)

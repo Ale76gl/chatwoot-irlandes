@@ -109,12 +109,20 @@ class Whatsapp::IncomingMessageBaseService
   end
 
   def process_statuses
-    status = @processed_params[:statuses].first
-    return unless find_message_by_source_id(status[:id])
+    Array(@processed_params[:statuses]).each do |status|
+      next unless status[:id].present?
 
-    update_whatsapp_identifiers_from_status(status)
-    persist_meta_ctwa_expiration_from_status(status)
-    update_message_with_status(@message, status)
+      existing = inbox.messages.find_by(source_id: status[:id])
+      unless existing
+        Whatsapp::PendingStatusEvent.remember(inbox: inbox, status: status)
+        next
+      end
+
+      @message = existing
+      update_whatsapp_identifiers_from_status(status)
+      persist_meta_ctwa_expiration_from_status(status)
+      update_message_with_status(@message, status)
+    end
   rescue ArgumentError => e
     Rails.logger.error "Error while processing whatsapp status update #{e.message}"
   end

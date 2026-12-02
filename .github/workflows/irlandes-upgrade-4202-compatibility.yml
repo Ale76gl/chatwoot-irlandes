@@ -46,6 +46,7 @@ jobs:
         run: |
           bundle exec rake db:create
           bundle exec rake db:schema:load
+          bundle exec rake db:migrate
       - name: Irlandes conversation, WhatsApp, macros and automation regression tests
         run: |
           bundle exec rspec --format progress \
@@ -55,6 +56,7 @@ jobs:
             spec/builders/messages/message_builder_spec.rb \
             spec/services/whatsapp/providers/whatsapp_cloud_service_spec.rb \
             spec/services/whatsapp/incoming_message_service_spec.rb \
+            spec/jobs/webhooks/whatsapp_events_job_spec.rb \
             spec/models/macro_spec.rb \
             spec/controllers/api/v1/accounts/macros_controller_spec.rb
   frontend-compatibility:

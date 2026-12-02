@@ -493,6 +493,55 @@ describe Whatsapp::IncomingMessageService do
         expect(message.conversation.reload.custom_attributes).not_to have_key('ctwa_meta_expiration_timestamp')
       end
 
+      it 'merges metadata from multiple statuses in one webhook payload' do
+        expiry = '1796783075'
+        batch = {
+          'statuses' => [
+            { 'recipient_id' => from, 'id' => from, 'status' => 'sent',
+              'pricing' => { 'type' => 'free_entry_point' },
+              'conversation' => { 'expiration_timestamp' => expiry } },
+            { 'recipient_id' => from, 'id' => from, 'status' => 'delivered' }
+          ]
+        }.with_indifferent_access
+
+        described_class.new(inbox: whatsapp_channel.inbox, params: batch).perform
+        message = Message.find_by!(source_id: from)
+        expect(message.reload.status).to eq('delivered')
+        expect(message.conversation.reload.custom_attributes['ctwa_meta_expiration_timestamp']).to eq(expiry)
+      end
+
+      it 'reconciles a free entry point status that arrives before the message is indexed' do
+        wamid = 'wamid.delayed.720'
+        expiry = '1796783075'
+        event = {
+          'statuses' => [{ 'recipient_id' => from, 'id' => wamid, 'status' => 'delivered',
+                           'pricing' => { 'type' => 'free_entry_point' },
+                           'conversation' => { 'expiration_timestamp' => expiry } }]
+        }.with_indifferent_access
+
+        expect do
+          described_class.new(inbox: whatsapp_channel.inbox, params: event).perform
+        end.to change(Whatsapp::PendingStatusEvent, :count).by(1)
+        original = Message.find_by!(source_id: from)
+        original.update!(source_id: wamid)
+
+        expect(Whatsapp::PendingStatusEvent.where(message_source_id: wamid)).to be_empty
+        expect(original.reload.status).to eq('delivered')
+        expect(original.conversation.reload.custom_attributes['ctwa_meta_expiration_timestamp']).to eq(expiry)
+      end
+
+      it 'keeps two distinct status payloads received before a matching message' do
+        wamid = 'wamid.unindexed.double.720'
+        %w[sent delivered].each do |state|
+          described_class.new(inbox: whatsapp_channel.inbox,
+                              params: { statuses: [{ id: wamid, status: state }] }.with_indifferent_access).perform
+        end
+        expect(Whatsapp::PendingStatusEvent.where(message_source_id: wamid).count).to eq(2)
+        Message.find_by!(source_id: from).update!(source_id: wamid)
+        expect(Whatsapp::PendingStatusEvent.where(message_source_id: wamid)).to be_empty
+        expect(Message.find_by!(source_id: wamid).status).to eq('delivered')
+      end
+
       it 'update status message to read' do
         status_params = {
           'statuses' => [{ 'recipient_id' => from, 'id' => from, 'status' => 'read' }]

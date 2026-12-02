@@ -149,7 +149,13 @@ class Message < ApplicationRecord
   after_create_commit :execute_after_create_commit_callbacks
 
   after_update_commit :dispatch_update_event
+  # Status webhooks can arrive before the outgoing wamid is persisted.
+  after_commit :reconcile_pending_whatsapp_status_events, on: [:create, :update], if: :saved_change_to_source_id?
   after_commit :reindex_for_search, if: :should_index?, on: [:create, :update]
+
+  def reconcile_pending_whatsapp_status_events
+    Whatsapp::PendingStatusEvent.reconcile_for(self)
+  end
 
   def channel_token
     @token ||= inbox.channel.try(:page_access_token)
