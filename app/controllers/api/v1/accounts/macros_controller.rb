@@ -32,7 +32,8 @@ class Api::V1::Accounts::MacrosController < Api::V1::Accounts::BaseController
 
     ActiveRecord::Base.transaction do
       @macro.assign_attributes(macros_with_user)
-      @macro.set_visibility(current_user, permitted_params)
+      # Keep visibility when editing only the custom macro folder or actions.
+      @macro.set_visibility(current_user, permitted_params) if params.key?(:visibility)
       @macro.actions = actions if params[:actions]
       @macro.save!
       blobs.each { |blob| @macro.files.attach(blob) }

@@ -255,6 +255,19 @@ RSpec.describe 'Api::V1::Accounts::MacrosController', type: :request do
         expect(json_response['error']).to eq('You are not authorized to do this action')
       end
 
+      it 'preserves public visibility when only updating a macro folder' do
+        macro = create(:macro, account: account, created_by: administrator, updated_by: administrator, visibility: :global)
+        group = account.irlandes_macro_groups.create!(name: 'Ventas', position: 1)
+
+        put "/api/v1/accounts/#{account.id}/macros/#{macro.id}",
+            params: { irlandes_macro_group_id: group.id },
+            headers: administrator.create_new_auth_token
+
+        expect(response).to have_http_status(:success)
+        expect(macro.reload.visibility).to eq('global')
+        expect(macro.irlandes_macro_group_id).to eq(group.id)
+      end
+
       it 'allows update with existing blob_id' do
         blob = ActiveStorage::Blob.create_and_upload!(
           io: Rails.root.join('spec/assets/avatar.png').open,
