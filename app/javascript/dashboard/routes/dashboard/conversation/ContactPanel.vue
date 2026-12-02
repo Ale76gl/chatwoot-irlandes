@@ -162,6 +162,51 @@ const whatsappWindow = computed(() => {
   };
 });
 
+// Display only Meta's reported expiration for the CTWA free-entry-point
+// benefit. A referral by itself NEVER implies an expiry timestamp.
+const ctwaMetaExpiration = computed(() => {
+  if (!isWhatsApp.value) return null;
+  const chat = currentChat.value;
+  const attrs = chat.custom_attributes || {};
+  const referral =
+    conversationAdditionalAttributes.value?.referral ||
+    chat.additional_attributes?.referral;
+  const hasAdSource =
+    referral?.source_type === 'ad' ||
+    Boolean(attrs.meta_ctwa_clid || attrs.ctwa_clid);
+  if (!hasAdSource) return null;
+
+  const raw = attrs.ctwa_meta_expiration_timestamp;
+  const metaVerified =
+    attrs.ctwa_meta_expiration_source === 'whatsapp_status_webhook';
+  if (!metaVerified || !/^\d{10}$/.test(String(raw || ''))) {
+    return {
+      state: 'unknown',
+      text: 'CTWA · Vencimiento no informado por Meta',
+      description:
+        'El origen del anuncio no confirma por sí solo una ventana de 7 días.',
+    };
+  }
+  const remaining = Math.max(0, Number(raw) * 1000 - clockNow.value);
+  if (!remaining) {
+    return {
+      state: 'closed',
+      text: 'CTWA · Período informado por Meta finalizado',
+      description:
+        'Este vencimiento provino de un webhook de estado de WhatsApp.',
+    };
+  }
+  const days = Math.floor(remaining / 86400000);
+  const hours = Math.floor((remaining % 86400000) / 3600000);
+  const minutes = Math.ceil((remaining % 3600000) / 60000);
+  return {
+    state: 'open',
+    text: `CTWA · Meta informa: ${days} d ${hours} h ${minutes} min restantes`,
+    description:
+      'Vencimiento informado por Meta; no modifica la ventana de mensajes libres de 24 h.',
+  };
+});
+
 const contactGetter = useMapGetter('contacts/getContact');
 const contactId = computed(() => currentChat.value.meta?.sender?.id);
 const contact = computed(() => contactGetter.value(contactId.value));
@@ -238,6 +283,24 @@ onMounted(() => {
             ? 'Solo referencia temporal de la copia. No confirma permisos de envío de Meta ni abre la ventana real.'
             : 'Regla de mensajes libres de WhatsApp. No indica una promoción de facturación de 72 h.'
         }}
+      </div>
+    </div>
+    <div
+      v-if="ctwaMetaExpiration"
+      class="mx-3 my-2 px-3 py-2 rounded-lg border text-xs font-semibold"
+      :class="
+        ctwaMetaExpiration.state === 'open'
+          ? 'bg-blue-50 text-blue-900 border-blue-200'
+          : 'bg-n-alpha-2 text-n-slate-11 border-n-weak'
+      "
+      role="status"
+    >
+      <span
+        class="i-lucide-megaphone size-3.5 inline-block align-middle me-1"
+      />
+      {{ ctwaMetaExpiration.text }}
+      <div class="text-[10px] font-normal mt-1 opacity-75">
+        {{ ctwaMetaExpiration.description }}
       </div>
     </div>
     <ContactInfo :contact="contact" :channel-type="channelType" />

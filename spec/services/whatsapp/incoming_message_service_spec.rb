@@ -451,6 +451,48 @@ describe Whatsapp::IncomingMessageService do
         described_class.new(inbox: whatsapp_channel.inbox, params: params).perform
       end
 
+      it 'stores exactly the expiry provided by a Meta free-entry-point status webhook' do
+        expiry = '1796783075'
+        status_params = {
+          'statuses' => [{ 'recipient_id' => from, 'id' => from, 'status' => 'sent',
+                           'pricing' => { 'type' => 'free_entry_point' },
+                           'conversation' => { 'id' => 'meta-fep-window', 'expiration_timestamp' => expiry } }]
+        }.with_indifferent_access
+
+        described_class.new(inbox: whatsapp_channel.inbox, params: status_params).perform
+        conversation = Message.find_by!(source_id: from).conversation
+        expect(conversation.reload.custom_attributes).to include(
+          'ctwa_meta_expiration_timestamp' => expiry,
+          'ctwa_meta_expiration_source' => 'whatsapp_status_webhook',
+          'ctwa_meta_free_entry_point' => true
+        )
+      end
+
+      it 'does not fabricate a seven-day expiry when Meta omits expiration_timestamp' do
+        status_params = {
+          'statuses' => [{ 'recipient_id' => from, 'id' => from, 'status' => 'sent',
+                           'pricing' => { 'type' => 'free_entry_point' },
+                           'conversation' => { 'id' => 'meta-fep-window' } }]
+        }.with_indifferent_access
+
+        described_class.new(inbox: whatsapp_channel.inbox, params: status_params).perform
+        conversation = Message.find_by!(source_id: from).conversation
+        expect(conversation.reload.custom_attributes).not_to have_key('ctwa_meta_expiration_timestamp')
+      end
+
+      it 'ignores non-free-entry-point expiry values and malformed timestamps' do
+        message = Message.find_by!(source_id: from)
+        [{ 'type' => 'regular' }, { 'type' => 'free_entry_point' }].each_with_index do |pricing, i|
+          status_params = {
+            'statuses' => [{ 'recipient_id' => from, 'id' => from, 'status' => 'sent',
+                             'pricing' => pricing,
+                             'conversation' => { 'expiration_timestamp' => i.zero? ? '1796783075' : 'not-a-timestamp' } }]
+          }.with_indifferent_access
+          described_class.new(inbox: whatsapp_channel.inbox, params: status_params).perform
+        end
+        expect(message.conversation.reload.custom_attributes).not_to have_key('ctwa_meta_expiration_timestamp')
+      end
+
       it 'update status message to read' do
         status_params = {
           'statuses' => [{ 'recipient_id' => from, 'id' => from, 'status' => 'read' }]
